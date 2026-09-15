@@ -5,12 +5,26 @@ import 'package:provider/provider.dart';
 import 'package:contador/ui/core/app_provider.dart';
 import 'package:contador/domain/models/category.dart';
 import 'package:contador/domain/models/expense.dart';
+import 'package:contador/domain/models/month_key.dart';
 import 'package:contador/ui/core/theme/app_theme.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   final Expense? existing;
 
-  const AddExpenseScreen({super.key, this.existing});
+  /// Fecha propuesta para un gasto nuevo (p. ej. desde el cierre de un mes).
+  final DateTime? initialDate;
+
+  const AddExpenseScreen({super.key, this.existing, this.initialDate});
+
+  /// Fecha por defecto de un gasto nuevo: ahora si se ve el mes actual; si se
+  /// ve un mes pasado, su último día, para que el gasto quede en ese mes.
+  static DateTime defaultDateFor(DateTime viewedMonth, DateTime now) {
+    if (viewedMonth.year == now.year && viewedMonth.month == now.month) {
+      return now;
+    }
+    final last = MonthKey.lastDay(MonthKey.of(viewedMonth));
+    return DateTime(last.year, last.month, last.day, 12);
+  }
 
   @override
   State<AddExpenseScreen> createState() => _AddExpenseScreenState();
@@ -44,7 +58,9 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
       _selectedCategoryId = e.categoryId;
       _selectedDate = e.date;
     } else {
-      _selectedDate = DateTime.now();
+      _selectedDate = widget.initialDate ??
+          AddExpenseScreen.defaultDateFor(
+              context.read<AppProvider>().selectedMonth, DateTime.now());
     }
 
     // ── Staggered entrance ──
@@ -151,7 +167,9 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
     );
     if (picked != null) {
       HapticFeedback.selectionClick();
-      setState(() => _selectedDate = picked);
+      // Conserva la hora: el detalle del día agrupa por franja horaria.
+      setState(() => _selectedDate = DateTime(picked.year, picked.month,
+          picked.day, _selectedDate.hour, _selectedDate.minute));
     }
   }
 
