@@ -1,5 +1,6 @@
 import 'package:contador/data/repositories/recurring_expense_repository.dart';
 import 'package:contador/domain/models/category.dart';
+import 'package:contador/domain/models/month_key.dart';
 import 'package:contador/domain/models/payment_method.dart';
 import 'package:contador/domain/models/recurring_expense.dart';
 import 'package:contador/ui/core/app_provider.dart';
@@ -10,7 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-/// Lista y edición de los gastos fijos mensuales.
+/// Lista y edición de los gastos esperados: mensuales o de una sola vez.
 class RecurringExpensesScreen extends StatelessWidget {
   const RecurringExpensesScreen({super.key});
 
@@ -29,16 +30,33 @@ class RecurringExpensesScreen extends StatelessWidget {
 class _RecurringExpensesView extends StatelessWidget {
   const _RecurringExpensesView();
 
+  /// Ejecuta [action] sin bloquear la UI y avisa si falla.
+  static Future<void> _run(
+      BuildContext context, Future<void> Function() action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await action();
+    } catch (e) {
+      debugPrint('No se pudo guardar el gasto esperado: $e');
+      messenger.showSnackBar(const SnackBar(
+          content: Text('No se pudo registrar. Inténtalo de nuevo.')));
+    }
+  }
+
   Future<void> _create(
       BuildContext context, RecurringExpensesViewModel vm) async {
     final draft = await _RecurringForm.show(context);
-    if (draft != null) await vm.create(draft);
+    if (draft != null && context.mounted) {
+      await _run(context, () => vm.create(draft));
+    }
   }
 
   Future<void> _edit(BuildContext context, RecurringExpensesViewModel vm,
       RecurringExpense item) async {
     final draft = await _RecurringForm.show(context, initial: item.draft);
-    if (draft != null) await vm.edit(item, draft);
+    if (draft != null && context.mounted) {
+      await _run(context, () => vm.edit(item, draft));
+    }
   }
 
   Future<void> _delete(BuildContext context, RecurringExpensesViewModel vm,
@@ -47,7 +65,7 @@ class _RecurringExpensesView extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppTheme.cardBg,
-        title: const Text('Eliminar gasto fijo',
+        title: const Text('Eliminar gasto esperado',
             style: TextStyle(color: AppTheme.textPrimary)),
         content: const Text('Los gastos ya registrados se mantienen.',
             style: TextStyle(color: AppTheme.textSecondary)),
@@ -65,7 +83,9 @@ class _RecurringExpensesView extends StatelessWidget {
         ],
       ),
     );
-    if (confirm == true) await vm.delete(item);
+    if (confirm == true && context.mounted) {
+      await _run(context, () => vm.delete(item));
+    }
   }
 
   @override
@@ -77,7 +97,7 @@ class _RecurringExpensesView extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppTheme.background,
         surfaceTintColor: Colors.transparent,
-        title: const Text('Gastos fijos',
+        title: const Text('Gastos esperados',
             style: TextStyle(
                 color: AppTheme.textPrimary, fontWeight: FontWeight.bold)),
       ),
@@ -99,7 +119,7 @@ class _RecurringExpensesView extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
                       child: Text(
-                        'Total mensual activo: ${AppTheme.formatCurrency(vm.monthlyTotal)}',
+                        'Esperado cada mes: ${AppTheme.formatCurrency(vm.monthlyTotal)}',
                         style: const TextStyle(
                             color: AppTheme.textSecondary, fontSize: 13),
                       ),
@@ -108,8 +128,10 @@ class _RecurringExpensesView extends StatelessWidget {
                       _RecurringTile(
                         key: ValueKey(item.id),
                         item: item,
+                        currentMonth: vm.currentMonth,
                         onTap: () => _edit(context, vm, item),
-                        onToggle: () => vm.toggleActive(item),
+                        onToggle: () =>
+                            _run(context, () => vm.toggleActive(item)),
                         onDelete: () => _delete(context, vm, item),
                       ),
                   ],
@@ -131,15 +153,15 @@ class _EmptyState extends StatelessWidget {
           children: [
             Icon(Icons.event_repeat_rounded, size: 56, color: AppTheme.surface),
             SizedBox(height: 16),
-            Text('Sin gastos fijos',
+            Text('Sin gastos esperados',
                 style: TextStyle(
                     color: AppTheme.textPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.bold)),
             SizedBox(height: 6),
             Text(
-              'Agrega arriendo, internet o suscripciones y se registrarán '
-              'solos cada mes.',
+              'Agrega luz, agua, arriendo o un pago puntual. Te avisaremos '
+              'cuando toque pagarlo.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
             ),
@@ -154,23 +176,39 @@ class _RecurringTile extends StatelessWidget {
   const _RecurringTile({
     super.key,
     required this.item,
+    required this.currentMonth,
     required this.onTap,
     required this.onToggle,
     required this.onDelete,
   });
 
   final RecurringExpense item;
+
+  /// Mes actual (`yyyy-MM`), para saber si un gasto único ya pasó.
+  final String currentMonth;
   final VoidCallback onTap;
   final VoidCallback onToggle;
   final VoidCallback onDelete;
+
+  /// Estado de un gasto único que ya no queda por pagar.
+  String? get _doneLabel {
+    final date = item.onDate;
+    if (date == null) return null;
+    final month = MonthKey.of(date);
+    if (item.isGeneratedFor(month)) return 'Registrado';
+    if (month.compareTo(currentMonth) < 0) return 'Pasado';
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
     final category = Category.findById(item.categoryId);
     final method = item.paymentMethod;
+    final onDate = item.onDate;
+    final doneLabel = _doneLabel;
 
     return Opacity(
-      opacity: item.active ? 1 : 0.5,
+      opacity: item.active && doneLabel == null ? 1 : 0.5,
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
@@ -195,9 +233,15 @@ class _RecurringTile extends StatelessWidget {
           ),
           subtitle: Text(
             [
-              'Día ${item.dayOfMonth}',
+              if (onDate != null)
+                'Solo el ${AppTheme.formatDate(onDate)}'
+              else ...[
+                'Cada mes',
+                'día ${item.dayOfMonth}',
+              ],
               if (method != null) method.label,
               AppTheme.formatCurrency(item.amount),
+              ?doneLabel,
             ].join(' · '),
             style:
                 const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
@@ -250,13 +294,31 @@ class _RecurringFormState extends State<_RecurringForm> {
   late String _categoryId = widget.initial?.categoryId ?? 'home';
   late int _day = widget.initial?.dayOfMonth ?? DateTime.now().day;
   late PaymentMethod? _method = widget.initial?.paymentMethod;
+  late bool _oneTime = widget.initial?.onDate != null;
+  late DateTime _date = widget.initial?.onDate ?? _today;
   String? _amountError;
+
+  static DateTime get _today {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
 
   @override
   void dispose() {
     _amount.dispose();
     _description.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final today = _today;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(today.year - 1, today.month, today.day),
+      lastDate: DateTime(today.year + 2, today.month, today.day),
+    );
+    if (picked != null && mounted) setState(() => _date = picked);
   }
 
   void _submit() {
@@ -270,9 +332,10 @@ class _RecurringFormState extends State<_RecurringForm> {
       amount: amount,
       categoryId: _categoryId,
       description: _description.text.trim(),
-      dayOfMonth: _day,
+      // Un gasto único guarda también su día para quien lea "día N".
+      dayOfMonth: _oneTime ? _date.day : _day,
       paymentMethod: _method,
-      onDate: widget.initial?.onDate,
+      onDate: _oneTime ? DateTime(_date.year, _date.month, _date.day) : null,
     ));
   }
 
@@ -287,7 +350,9 @@ class _RecurringFormState extends State<_RecurringForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              widget.initial == null ? 'Nuevo gasto fijo' : 'Editar gasto fijo',
+              widget.initial == null
+                  ? 'Nuevo gasto esperado'
+                  : 'Editar gasto esperado',
               style: const TextStyle(
                   color: AppTheme.textPrimary,
                   fontSize: 18,
@@ -300,7 +365,7 @@ class _RecurringFormState extends State<_RecurringForm> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
-                labelText: 'Importe',
+                labelText: 'Importe esperado',
                 prefixText: r'$ ',
                 errorText: _amountError,
               ),
@@ -310,63 +375,93 @@ class _RecurringFormState extends State<_RecurringForm> {
               key: const Key('recurring-description'),
               controller: _description,
               decoration: const InputDecoration(
-                  labelText: 'Descripción (ej: Arriendo)'),
+                  labelText: 'Descripción (ej: Luz)'),
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _categoryId,
-                    isExpanded: true,
-                    dropdownColor: AppTheme.cardBg,
-                    decoration: const InputDecoration(labelText: 'Categoría'),
-                    items: [
-                      for (final c in Category.defaults)
-                        DropdownMenuItem(
-                          value: c.id,
-                          child: Row(
-                            children: [
-                              Icon(c.icon, color: c.color, size: 16),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(c.name,
-                                    overflow: TextOverflow.ellipsis),
-                              ),
-                            ],
-                          ),
+            DropdownButtonFormField<String>(
+              initialValue: _categoryId,
+              isExpanded: true,
+              dropdownColor: AppTheme.cardBg,
+              decoration: const InputDecoration(labelText: 'Categoría'),
+              items: [
+                for (final c in Category.defaults)
+                  DropdownMenuItem(
+                    value: c.id,
+                    child: Row(
+                      children: [
+                        Icon(c.icon, color: c.color, size: 16),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child:
+                              Text(c.name, overflow: TextOverflow.ellipsis),
                         ),
-                    ],
-                    onChanged: (value) =>
-                        setState(() => _categoryId = value ?? _categoryId),
+                      ],
+                    ),
                   ),
+              ],
+              onChanged: (value) =>
+                  setState(() => _categoryId = value ?? _categoryId),
+            ),
+            const SizedBox(height: 16),
+            const Text('REPETICIÓN',
+                style: TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.4)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  key: const Key('repeat-monthly'),
+                  label: const Text('Cada mes'),
+                  selected: !_oneTime,
+                  onSelected: (_) => setState(() => _oneTime = false),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: DropdownButtonFormField<int>(
-                    initialValue: _day,
-                    isExpanded: true,
-                    dropdownColor: AppTheme.cardBg,
-                    decoration: const InputDecoration(labelText: 'Día'),
-                    items: [
-                      for (var d = 1; d <= 31; d++)
-                        DropdownMenuItem(value: d, child: Text('$d')),
-                    ],
-                    onChanged: (value) =>
-                        setState(() => _day = value ?? _day),
-                  ),
+                ChoiceChip(
+                  key: const Key('repeat-once'),
+                  label: const Text('Solo una vez'),
+                  selected: _oneTime,
+                  onSelected: (_) => setState(() => _oneTime = true),
                 ),
               ],
             ),
-            if (_day > 28)
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text('En meses más cortos se registra el último día.',
-                    style:
-                        TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+            const SizedBox(height: 12),
+            if (_oneTime)
+              InkWell(
+                key: const Key('expected-date'),
+                onTap: _pickDate,
+                borderRadius: BorderRadius.circular(12),
+                child: InputDecorator(
+                  decoration: const InputDecoration(
+                    labelText: 'Fecha',
+                    suffixIcon: Icon(Icons.calendar_today_rounded, size: 18),
+                  ),
+                  child: Text(AppTheme.formatDate(_date),
+                      style: const TextStyle(color: AppTheme.textPrimary)),
+                ),
+              )
+            else ...[
+              DropdownButtonFormField<int>(
+                initialValue: _day,
+                isExpanded: true,
+                dropdownColor: AppTheme.cardBg,
+                decoration: const InputDecoration(labelText: 'Día del mes'),
+                items: [
+                  for (var d = 1; d <= 31; d++)
+                    DropdownMenuItem(value: d, child: Text('$d')),
+                ],
+                onChanged: (value) => setState(() => _day = value ?? _day),
               ),
+              if (_day > 28)
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text('En meses más cortos toca el último día.',
+                      style: TextStyle(
+                          color: AppTheme.textSecondary, fontSize: 11)),
+                ),
+            ],
             const SizedBox(height: 16),
             const Text('MÉTODO DE PAGO',
                 style: TextStyle(

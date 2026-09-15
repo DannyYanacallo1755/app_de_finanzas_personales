@@ -79,7 +79,7 @@ class _AppDrawer extends StatelessWidget {
             ),
             _DrawerItem(
               icon: Icons.event_repeat_rounded,
-              label: 'Gastos fijos',
+              label: 'Gastos esperados',
               onTap: onRecurring,
             ),
             _DrawerItem(

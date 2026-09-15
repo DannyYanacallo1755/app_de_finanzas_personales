@@ -32,15 +32,49 @@ void main() {
 
   tearDown(() => vm.dispose());
 
-  test('create starts next month when the day already passed', () async {
+  test('create monthly starts this month even when the day already passed',
+      () async {
     await vm.create(_rent);
     await pumpEventQueue();
 
     final saved = repository.items.values.single;
-    expect(saved.startMonth, '2026-10');
+    expect(saved.startMonth, '2026-09');
+    expect(saved.onDate, isNull);
     expect(saved.paymentMethod, PaymentMethod.bank);
     expect(vm.items, hasLength(1));
     expect(changes, 1);
+  });
+
+  test('create one-time starts in the month of its date', () async {
+    await vm.create((
+      amount: 120,
+      categoryId: 'health',
+      description: 'Dentista',
+      dayOfMonth: 12,
+      paymentMethod: PaymentMethod.cash,
+      onDate: DateTime(2026, 10, 12),
+    ));
+    await pumpEventQueue();
+
+    final saved = repository.items.values.single;
+    expect(saved.startMonth, '2026-10');
+    expect(saved.onDate, DateTime(2026, 10, 12));
+    expect(saved.isOneTime, isTrue);
+  });
+
+  test('monthlyTotal ignores one-time items', () async {
+    await vm.create(_rent);
+    await vm.create((
+      amount: 120,
+      categoryId: 'health',
+      description: 'Dentista',
+      dayOfMonth: 12,
+      paymentMethod: null,
+      onDate: DateTime(2026, 9, 12),
+    ));
+    await pumpEventQueue();
+
+    expect(vm.monthlyTotal, 500);
   });
 
   test('edit keeps id, pause state and generation month', () async {

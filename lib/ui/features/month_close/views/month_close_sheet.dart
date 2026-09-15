@@ -155,7 +155,7 @@ class MonthCloseSheet extends StatelessWidget {
                           const SizedBox(height: 8),
                           for (final item in vm.upcomingRecurring)
                             _AmountRow(
-                              '${item.description.isEmpty ? Category.findById(item.categoryId).name : item.description} · día ${item.dayOfMonth}',
+                              '${item.description.isEmpty ? Category.findById(item.categoryId).name : item.description} · ${item.onDate != null ? AppTheme.formatDate(item.onDate!) : 'día ${item.dayOfMonth}'}',
                               -item.amount,
                               signed: true,
                             ),
