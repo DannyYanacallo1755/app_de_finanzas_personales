@@ -138,6 +138,28 @@ class _HeroSection extends StatelessWidget {
             ),
           ],
 
+          // ── Efectivo / banco ──────────────────────────────────────────
+          if (provider.splitIncome) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                for (final method in PaymentMethod.values) ...[
+                  Expanded(
+                    child: _InfoPill(
+                      icon: method.icon,
+                      label: '${method.label} · queda',
+                      value: AppTheme.formatCurrency(
+                          provider.remainingByMethod(method)),
+                      color: method.color,
+                    ),
+                  ),
+                  if (method != PaymentMethod.values.last)
+                    const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ],
+
           // ── Sección presupuesto (separada, independiente) ─────────────
           if (hasBudget) ...[
             const SizedBox(height: 20),

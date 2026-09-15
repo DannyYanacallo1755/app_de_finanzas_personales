@@ -6,7 +6,9 @@ import 'package:contador/ui/core/app_provider.dart';
 import 'package:contador/domain/models/category.dart';
 import 'package:contador/domain/models/expense.dart';
 import 'package:contador/domain/models/month_key.dart';
+import 'package:contador/domain/models/payment_method.dart';
 import 'package:contador/ui/core/theme/app_theme.dart';
+import 'package:contador/ui/core/widgets/payment_method_style.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   final Expense? existing;
@@ -38,6 +40,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
   String _selectedCategoryId = 'food';
   late DateTime _selectedDate;
   bool _saving = false;
+  PaymentMethod? _paymentMethod;
 
   // Staggered entrance
   late final AnimationController _entranceCtrl;
@@ -56,6 +59,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
       _amountController.text = e.amount.toString();
       _descController.text = e.description;
       _selectedCategoryId = e.categoryId;
+      _paymentMethod = e.paymentMethod;
       _selectedDate = e.date;
     } else {
       _selectedDate = widget.initialDate ??
@@ -122,13 +126,17 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
     final amount = double.parse(_amountController.text.replaceAll(',', '.'));
 
     if (widget.existing != null) {
+      final existing = widget.existing!;
       await provider.updateExpense(
-        widget.existing!,
-        widget.existing!.copyWith(
+        existing,
+        Expense(
+          id: existing.id,
           amount: amount,
           categoryId: _selectedCategoryId,
           description: _descController.text.trim(),
           date: _selectedDate,
+          paymentMethod: _paymentMethod,
+          recurringId: existing.recurringId,
         ),
       );
     } else {
@@ -139,6 +147,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
           categoryId: _selectedCategoryId,
           description: _descController.text.trim(),
           date: _selectedDate,
+          paymentMethod: _paymentMethod,
         ),
       );
     }
@@ -176,6 +185,13 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
   void _selectCategory(String id) {
     HapticFeedback.selectionClick();
     setState(() => _selectedCategoryId = id);
+  }
+
+  /// Tocar el método ya elegido lo deja sin especificar.
+  void _selectMethod(PaymentMethod method) {
+    HapticFeedback.selectionClick();
+    setState(() =>
+        _paymentMethod = _paymentMethod == method ? null : method);
   }
 
   Widget _entrance(int i, Widget child) => FadeTransition(
@@ -508,6 +524,35 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
 
             const SizedBox(height: 24),
 
+            // ── Método de pago ────────────────────────────────────────────
+            _entrance(
+              3,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SectionLabel('MÉTODO DE PAGO'),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      for (final method in PaymentMethod.values) ...[
+                        Expanded(
+                          child: _MethodChip(
+                            method: method,
+                            selected: _paymentMethod == method,
+                            onTap: () => _selectMethod(method),
+                          ),
+                        ),
+                        if (method != PaymentMethod.values.last)
+                          const SizedBox(width: 10),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
             // ── 3. Fecha ──────────────────────────────────────────────────
             _entrance(
               3,
@@ -598,6 +643,52 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+    );
+  }
+}
+
+class _MethodChip extends StatelessWidget {
+  const _MethodChip({
+    required this.method,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final PaymentMethod method;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = method.color;
+    return _BounceTap(
+      scaleTo: 0.95,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: 0.15) : AppTheme.cardBg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+              color: selected ? color.withValues(alpha: 0.6) : AppTheme.border),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(method.icon,
+                color: selected ? color : AppTheme.textSecondary, size: 18),
+            const SizedBox(width: 8),
+            Text(
+              method.label,
+              style: TextStyle(
+                color: selected ? color : AppTheme.textSecondary,
+                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

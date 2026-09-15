@@ -93,7 +93,15 @@ class ExpenseTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${category.name} · ${AppTheme.formatDate(expense.date)}',
+                      [
+                        category.name,
+                        AppTheme.formatDate(expense.date),
+                        if (expense.paymentMethod != null)
+                          expense.paymentMethod!.label,
+                        if (expense.recurringId != null) 'Fijo',
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                           color: AppTheme.textSecondary, fontSize: 12),
                     ),
