@@ -30,11 +30,15 @@ class _DailyActivity extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Actividad del mes',
-                  style: TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold)),
+              const Expanded(
+                child: Text('Actividad del mes',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold)),
+              ),
               Text(
                 '${byDay.length} días con gasto',
                 style: TextStyle(
@@ -201,13 +205,22 @@ class _BounceCell extends StatefulWidget {
 
 class _BounceCellState extends State<_BounceCell>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 110),
-  );
-  late final Animation<double> _scale = Tween<double>(begin: 1.0, end: 0.72)
-      .chain(CurveTween(curve: Curves.easeOut))
-      .animate(_ctrl);
+  late final AnimationController _ctrl;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    // Se crea aquí y no de forma perezosa: si la celda nunca se toca,
+    // dispose() crearía el controlador con el widget ya desactivado.
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 110),
+    );
+    _scale = Tween<double>(begin: 1.0, end: 0.72)
+        .chain(CurveTween(curve: Curves.easeOut))
+        .animate(_ctrl);
+  }
 
   @override
   void dispose() {

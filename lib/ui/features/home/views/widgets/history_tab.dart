@@ -2,18 +2,48 @@ part of '../home_screen.dart';
 
 // ─── History Tab ──────────────────────────────────────────────────────────────
 
-class _HistoryTab extends StatelessWidget {
+class _HistoryTab extends StatefulWidget {
   final VoidCallback onBack;
   const _HistoryTab({required this.onBack});
 
   @override
+  State<_HistoryTab> createState() => _HistoryTabState();
+}
+
+class _HistoryTabState extends State<_HistoryTab> {
+  final _searchController = TextEditingController();
+  ExpenseFilter _filter = ExpenseFilter.empty;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _setQuery(String query) =>
+      setState(() => _filter = _filter.withQuery(query));
+
+  Future<void> _openFilters() async {
+    final result = await _ExpenseFilterSheet.show(context, _filter);
+    if (result != null) setState(() => _filter = result);
+  }
+
+  void _clearFilters() {
+    _searchController.clear();
+    setState(() => _filter = ExpenseFilter.empty);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = context.watch<AppProvider>();
+    final visible = _filter.apply(p.expenses);
+    final visibleTotal = visible.fold(0.0, (s, e) => s + e.amount);
 
     final Map<String, List<Expense>> grouped = {};
-    for (final e in p.expenses) {
+    for (final e in visible) {
       grouped.putIfAbsent(AppTheme.formatDate(e.date), () => []).add(e);
     }
+    final entries = grouped.entries.toList();
 
     return CustomScrollView(
       slivers: [
@@ -23,7 +53,7 @@ class _HistoryTab extends StatelessWidget {
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new_rounded,
                 color: AppTheme.textSecondary, size: 18),
-            onPressed: onBack,
+            onPressed: widget.onBack,
           ),
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -38,35 +68,111 @@ class _HistoryTab extends StatelessWidget {
             ],
           ),
         ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: _setQuery,
+                    style: const TextStyle(color: AppTheme.textPrimary),
+                    decoration: InputDecoration(
+                      hintText: 'Buscar gasto o categoría',
+                      prefixIcon: const Icon(Icons.search_rounded,
+                          color: AppTheme.textSecondary),
+                      suffixIcon: _filter.query.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.close_rounded,
+                                  color: AppTheme.textSecondary),
+                              onPressed: () {
+                                _searchController.clear();
+                                _setQuery('');
+                              },
+                            ),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Badge(
+                  isLabelVisible: _filter.extraCount > 0,
+                  label: Text('${_filter.extraCount}'),
+                  backgroundColor: AppTheme.primary,
+                  child: IconButton.filledTonal(
+                    key: const Key('history-filters'),
+                    tooltip: 'Filtros',
+                    onPressed: _openFilters,
+                    icon: const Icon(Icons.tune_rounded),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
         if (p.loading)
           const SliverFillRemaining(
               child: Center(
                   child:
                       CircularProgressIndicator(color: AppTheme.primary)))
         else if (p.expenses.isEmpty)
-          SliverFillRemaining(
+          const SliverFillRemaining(
             child: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.receipt_long_rounded,
                       size: 64, color: AppTheme.surface),
-                  const SizedBox(height: 16),
-                  const Text('Sin gastos este mes',
+                  SizedBox(height: 16),
+                  Text('Sin gastos este mes',
                       style: TextStyle(
                           color: AppTheme.textSecondary, fontSize: 16)),
                 ],
               ),
             ),
           )
-        else
+        else if (visible.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.search_off_rounded,
+                      size: 56, color: AppTheme.surface),
+                  const SizedBox(height: 12),
+                  const Text('Ningún gasto coincide',
+                      style: TextStyle(
+                          color: AppTheme.textSecondary, fontSize: 15)),
+                  TextButton(
+                    onPressed: _clearFilters,
+                    child: const Text('Limpiar filtros',
+                        style: TextStyle(color: AppTheme.primary)),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else ...[
+          if (_filter.isActive)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  '${visible.length} de ${p.expenses.length} gastos · '
+                  '${AppTheme.formatCurrency(visibleTotal)}',
+                  style: const TextStyle(
+                      color: AppTheme.textSecondary, fontSize: 12),
+                ),
+              ),
+            ),
           SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, i) {
-                final entries = grouped.entries.toList();
                 final entry = entries[i];
-                final dayTotal = entry.value
-                    .fold(0.0, (s, e) => s + e.amount);
+                final dayTotal = entry.value.fold(0.0, (s, e) => s + e.amount);
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,9 +215,10 @@ class _HistoryTab extends StatelessWidget {
                   ],
                 );
               },
-              childCount: grouped.length,
+              childCount: entries.length,
             ),
           ),
+        ],
         const SliverToBoxAdapter(child: SizedBox(height: 100)),
       ],
     );
