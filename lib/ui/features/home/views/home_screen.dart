@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/app_provider.dart';
-import '../models/category.dart';
-import '../models/expense.dart';
-import '../theme/app_theme.dart';
-import '../widgets/expense_tile.dart';
-import 'add_expense_screen.dart';
-import 'budget_setup_screen.dart';
+import 'package:contador/ui/core/app_provider.dart';
+import 'package:contador/domain/models/category.dart';
+import 'package:contador/domain/models/expense.dart';
+import 'package:contador/ui/core/theme/app_theme.dart';
+import 'package:contador/ui/core/widgets/expense_tile.dart';
+import 'package:contador/ui/features/expenses/views/add_expense_screen.dart';
+import 'package:contador/ui/features/budget_setup/views/budget_setup_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});

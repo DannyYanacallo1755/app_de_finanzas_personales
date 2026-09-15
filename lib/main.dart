@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'firebase_options.dart';
-import 'providers/app_provider.dart';
-import 'screens/home_screen.dart';
-import 'theme/app_theme.dart';
+import 'package:contador/ui/core/app_provider.dart';
+import 'package:contador/ui/features/home/views/home_screen.dart';
+import 'package:contador/ui/core/theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

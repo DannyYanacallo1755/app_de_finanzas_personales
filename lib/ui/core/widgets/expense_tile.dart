@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../models/expense.dart';
-import '../models/category.dart';
-import '../theme/app_theme.dart';
+import 'package:contador/domain/models/expense.dart';
+import 'package:contador/domain/models/category.dart';
+import 'package:contador/ui/core/theme/app_theme.dart';
 
 class ExpenseTile extends StatelessWidget {
   final Expense expense;

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/app_provider.dart';
-import '../models/additional_income.dart';
-import '../models/category.dart';
-import '../models/monthly_budget.dart';
-import '../theme/app_theme.dart';
+import 'package:contador/ui/core/app_provider.dart';
+import 'package:contador/domain/models/additional_income.dart';
+import 'package:contador/domain/models/category.dart';
+import 'package:contador/domain/models/monthly_budget.dart';
+import 'package:contador/ui/core/theme/app_theme.dart';
 
 class BudgetSetupScreen extends StatefulWidget {
   const BudgetSetupScreen({super.key});

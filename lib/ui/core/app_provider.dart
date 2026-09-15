@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../models/additional_income.dart';
-import '../models/expense.dart';
-import '../models/monthly_budget.dart';
-import '../services/firestore_service.dart';
+import 'package:contador/domain/models/additional_income.dart';
+import 'package:contador/domain/models/expense.dart';
+import 'package:contador/domain/models/monthly_budget.dart';
+import 'package:contador/data/services/firestore_service.dart';
 
 class AppProvider extends ChangeNotifier {
   final FirestoreService _service = FirestoreService();
