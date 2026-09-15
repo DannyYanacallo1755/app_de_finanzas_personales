@@ -59,6 +59,7 @@ class MonthClosingService {
             : MonthlyBudget(monthKey: nextKey, totalBudget: 0));
     await _budgets.saveBudget(
         next.copyWith(carryOver: summary.balance, carryOverFrom: monthKey));
+    await propagateFrom(nextKey);
     return summary;
   }
 

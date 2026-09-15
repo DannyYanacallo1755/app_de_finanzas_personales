@@ -117,6 +117,32 @@ void main() {
 
       expect(budgets.budgets['2026-09']!.carryOver, 350);
     });
+
+    test('refreshes a later month that was already closed', () async {
+      budgets.budgets['2026-08'] =
+          MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 0);
+      budgets.budgets['2026-09'] = MonthlyBudget(
+        monthKey: '2026-09',
+        income: 1000,
+        totalBudget: 0,
+        closed: true,
+        closingBalance: 1000,
+        carryOverFrom: '2026-08',
+      );
+      budgets.budgets['2026-10'] = MonthlyBudget(
+        monthKey: '2026-10',
+        totalBudget: 0,
+        carryOver: 1000,
+        carryOverFrom: '2026-09',
+      );
+      await expenses.add(_expense(200, DateTime(2026, 8, 5)));
+
+      await service.closeMonth('2026-08', copyConfig: false);
+
+      expect(budgets.budgets['2026-09']!.carryOver, 800);
+      expect(budgets.budgets['2026-09']!.closingBalance, 1800);
+      expect(budgets.budgets['2026-10']!.carryOver, 1800);
+    });
   });
 
   group('propagateFrom', () {
