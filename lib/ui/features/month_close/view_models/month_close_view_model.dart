@@ -17,9 +17,9 @@ class MonthCloseViewModel extends ChangeNotifier {
     required BudgetRepository budgets,
     required ExpenseRepository expenses,
     required AppProvider app,
-  })  : _budgets = budgets,
-        _expenses = expenses,
-        _app = app;
+  }) : _budgets = budgets,
+       _expenses = expenses,
+       _app = app;
 
   final String monthKey;
   final BudgetRepository _budgets;
@@ -50,11 +50,15 @@ class MonthCloseViewModel extends ChangeNotifier {
       _budget?.additionalIncomes ?? const [];
 
   MonthSummary get summary => MonthSummary.from(
-      monthKey: monthKey, budget: _budget, expenses: _monthExpenses);
+    monthKey: monthKey,
+    budget: _budget,
+    expenses: _monthExpenses,
+  );
 
   Future<void> load() async {
     _nextMonthExists = await _budgets.getBudget(nextMonthKey) != null;
     await _reloadBudget();
+    if (_disposed) return;
     _sub = _expenses.watchMonth(monthKey).listen((list) {
       _monthExpenses = list;
       _loading = false;
@@ -69,7 +73,9 @@ class MonthCloseViewModel extends ChangeNotifier {
 
   Future<void> addIncome(String label, double amount) async {
     await _app.addAdditionalIncome(
-        monthKey, AdditionalIncome(label: label, amount: amount));
+      monthKey,
+      AdditionalIncome(label: label, amount: amount),
+    );
     await _reloadBudget();
   }
 
@@ -83,7 +89,8 @@ class MonthCloseViewModel extends ChangeNotifier {
       await _app.closeMonth(monthKey, copyConfig: _copyConfig);
       return true;
     } catch (_) {
-      _error = 'No se pudo cerrar el mes. Revisa tu conexión e inténtalo de nuevo.';
+      _error =
+          'No se pudo cerrar el mes. Revisa tu conexión e inténtalo de nuevo.';
       return false;
     } finally {
       _closing = false;

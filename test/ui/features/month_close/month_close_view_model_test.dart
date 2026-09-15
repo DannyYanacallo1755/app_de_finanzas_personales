@@ -8,12 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../fakes/in_memory_repositories.dart';
 
 Expense _expense(double amount, DateTime date) => Expense(
-      id: '',
-      amount: amount,
-      categoryId: 'food',
-      description: '',
-      date: date,
-    );
+  id: '',
+  amount: amount,
+  categoryId: 'food',
+  description: '',
+  date: date,
+);
 
 void main() {
   late InMemoryBudgetRepository budgets;
@@ -28,18 +28,29 @@ void main() {
       budgets: budgets,
       expenses: expenses,
       closing: MonthClosingService(
-          budgets: budgets, expenses: expenses, clock: clock),
+        budgets: budgets,
+        expenses: expenses,
+        clock: clock,
+      ),
       clock: clock,
     );
     budgets.budgets['2026-08'] = MonthlyBudget(
-        monthKey: '2026-08', income: 1000, totalBudget: 800, carryOver: 100);
+      monthKey: '2026-08',
+      income: 1000,
+      totalBudget: 800,
+      carryOver: 100,
+    );
   });
 
   tearDown(() => app.dispose());
 
   MonthCloseViewModel build() {
     final vm = MonthCloseViewModel(
-        monthKey: '2026-08', budgets: budgets, expenses: expenses, app: app);
+      monthKey: '2026-08',
+      budgets: budgets,
+      expenses: expenses,
+      app: app,
+    );
     addTearDown(vm.dispose);
     return vm;
   }
@@ -56,10 +67,11 @@ void main() {
     expect(vm.asksForConfig, isTrue);
   });
 
-  test('does not ask for config when the next month already exists',
-      () async {
-    budgets.budgets['2026-09'] =
-        MonthlyBudget(monthKey: '2026-09', totalBudget: 500);
+  test('does not ask for config when the next month already exists', () async {
+    budgets.budgets['2026-09'] = MonthlyBudget(
+      monthKey: '2026-09',
+      totalBudget: 500,
+    );
     final vm = build();
 
     await vm.load();
@@ -80,18 +92,39 @@ void main() {
     expect(vm.additionalIncomes.single.label, 'Reembolso');
   });
 
-  test('confirmClose from scratch carries the balance to an empty month',
-      () async {
-    final vm = build();
-    await vm.load();
-    vm.setCopyConfig(false);
+  test(
+    'confirmClose from scratch carries the balance to an empty month',
+    () async {
+      final vm = build();
+      await vm.load();
+      vm.setCopyConfig(false);
 
-    expect(await vm.confirmClose(), isTrue);
+      expect(await vm.confirmClose(), isTrue);
 
-    expect(budgets.budgets['2026-08']!.closed, isTrue);
-    final september = budgets.budgets['2026-09']!;
-    expect(september.carryOver, 1100);
-    expect(september.income, 0);
-    expect(vm.alreadyClosed, isFalse);
+      expect(budgets.budgets['2026-08']!.closed, isTrue);
+      final september = budgets.budgets['2026-09']!;
+      expect(september.carryOver, 1100);
+      expect(september.income, 0);
+      expect(vm.alreadyClosed, isFalse);
+    },
+  );
+
+  test('load does not subscribe after dispose', () async {
+    final vm = MonthCloseViewModel(
+      monthKey: '2026-08',
+      budgets: budgets,
+      expenses: expenses,
+      app: app,
+    );
+
+    final future = vm.load();
+    vm.dispose();
+    await future;
+    await pumpEventQueue();
+
+    await app.addExpense(_expense(50, DateTime(2026, 8, 6)));
+    await pumpEventQueue();
+
+    expect(vm.loading, isTrue);
   });
 }
