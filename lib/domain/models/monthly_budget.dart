@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'additional_income.dart';
 
 class MonthlyBudget {
@@ -14,6 +16,11 @@ class MonthlyBudget {
   final Map<String, double> fortnightBudgets; // '1' y '2'
   final Map<String, double> categoryBudgetsF1; // presupuesto por cat — 1ª quincena
   final Map<String, double> categoryBudgetsF2; // presupuesto por cat — 2ª quincena
+  final double carryOver; // saldo que viene del mes anterior (puede ser negativo)
+  final String? carryOverFrom; // monthKey del que viene carryOver
+  final bool closed;
+  final DateTime? closedAt;
+  final double? closingBalance; // saldo final calculado al cerrar
 
   MonthlyBudget({
     required this.monthKey,
@@ -29,6 +36,11 @@ class MonthlyBudget {
     this.fortnightBudgets = const {},
     this.categoryBudgetsF1 = const {},
     this.categoryBudgetsF2 = const {},
+    this.carryOver = 0.0,
+    this.carryOverFrom,
+    this.closed = false,
+    this.closedAt,
+    this.closingBalance,
   });
 
   double get totalAssigned =>
@@ -38,6 +50,9 @@ class MonthlyBudget {
       additionalIncomes.fold(0.0, (s, e) => s + e.amount);
 
   double get totalIncome => income + totalAdditionalIncome;
+
+  /// Dinero con el que se cuenta en el mes: saldo anterior + ingresos.
+  double get available => carryOver + totalIncome;
 
   Map<String, dynamic> toMap() => {
         'income': income,
@@ -52,6 +67,11 @@ class MonthlyBudget {
         'fortnightBudgets': fortnightBudgets,
         'categoryBudgetsF1': categoryBudgetsF1,
         'categoryBudgetsF2': categoryBudgetsF2,
+        'carryOver': carryOver,
+        'carryOverFrom': carryOverFrom,
+        'closed': closed,
+        'closedAt': closedAt == null ? null : Timestamp.fromDate(closedAt!),
+        'closingBalance': closingBalance,
       };
 
   factory MonthlyBudget.fromMap(String monthKey, Map<String, dynamic> data) {
@@ -85,6 +105,11 @@ class MonthlyBudget {
           (data['categoryBudgetsF2'] as Map<String, dynamic>?)
                   ?.map((k, v) => MapEntry(k, (v as num).toDouble())) ??
               {},
+      carryOver: (data['carryOver'] as num?)?.toDouble() ?? 0.0,
+      carryOverFrom: data['carryOverFrom'] as String?,
+      closed: data['closed'] as bool? ?? false,
+      closedAt: (data['closedAt'] as Timestamp?)?.toDate(),
+      closingBalance: (data['closingBalance'] as num?)?.toDouble(),
     );
   }
 
@@ -101,6 +126,11 @@ class MonthlyBudget {
     Map<String, double>? fortnightBudgets,
     Map<String, double>? categoryBudgetsF1,
     Map<String, double>? categoryBudgetsF2,
+    double? carryOver,
+    String? carryOverFrom,
+    bool? closed,
+    DateTime? closedAt,
+    double? closingBalance,
   }) {
     return MonthlyBudget(
       monthKey: monthKey,
@@ -116,6 +146,40 @@ class MonthlyBudget {
       fortnightBudgets: fortnightBudgets ?? this.fortnightBudgets,
       categoryBudgetsF1: categoryBudgetsF1 ?? this.categoryBudgetsF1,
       categoryBudgetsF2: categoryBudgetsF2 ?? this.categoryBudgetsF2,
+      carryOver: carryOver ?? this.carryOver,
+      carryOverFrom: carryOverFrom ?? this.carryOverFrom,
+      closed: closed ?? this.closed,
+      closedAt: closedAt ?? this.closedAt,
+      closingBalance: closingBalance ?? this.closingBalance,
     );
   }
+
+  /// Configuración reutilizable en otro mes: sin ingresos extra, sin saldo
+  /// arrastrado y sin estado de cierre.
+  MonthlyBudget asTemplateFor(String otherMonthKey) => MonthlyBudget(
+        monthKey: otherMonthKey,
+        income: income,
+        incomeCash: incomeCash,
+        incomeBank: incomeBank,
+        splitIncome: splitIncome,
+        totalBudget: totalBudget,
+        useCategoryBudgets: useCategoryBudgets,
+        categoryBudgets: Map.of(categoryBudgets),
+        splitByFortnight: splitByFortnight,
+        fortnightBudgets: Map.of(fortnightBudgets),
+        categoryBudgetsF1: Map.of(categoryBudgetsF1),
+        categoryBudgetsF2: Map.of(categoryBudgetsF2),
+      );
+
+  /// Aplica la configuración editada en pantalla conservando el estado del
+  /// mes (saldo arrastrado y cierre), que la pantalla de configuración no conoce.
+  MonthlyBudget withConfigFrom(MonthlyBudget config) =>
+      config.asTemplateFor(monthKey).copyWith(
+            additionalIncomes: config.additionalIncomes,
+            carryOver: carryOver,
+            carryOverFrom: carryOverFrom,
+            closed: closed,
+            closedAt: closedAt,
+            closingBalance: closingBalance,
+          );
 }
