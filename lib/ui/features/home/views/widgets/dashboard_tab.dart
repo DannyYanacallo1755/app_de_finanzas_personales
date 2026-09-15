@@ -61,7 +61,7 @@ class _DashboardTab extends StatelessWidget {
                       const Text('Gastos del mes',
                           style: TextStyle(color: AppTheme.textPrimary, fontSize: 17, fontWeight: FontWeight.bold)),
                       Text('por categoría',
-                          style: TextStyle(color: AppTheme.textSecondary.withOpacity(0.6), fontSize: 12)),
+                          style: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.6), fontSize: 12)),
                     ],
                   ),
                 ),

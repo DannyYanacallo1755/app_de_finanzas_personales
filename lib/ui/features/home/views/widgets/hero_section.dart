@@ -62,7 +62,7 @@ class _HeroSection extends StatelessWidget {
           Text(
             'SALDO DISPONIBLE',
             style: TextStyle(
-              color: AppTheme.textSecondary.withOpacity(0.7),
+              color: AppTheme.textSecondary.withValues(alpha: 0.7),
               fontSize: 11,
               fontWeight: FontWeight.w600,
               letterSpacing: 1.5,
@@ -92,13 +92,13 @@ class _HeroSection extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: AppTheme.income.withOpacity(0.12),
+                      color: AppTheme.income.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       '+$additionalCount extra',
                       style: TextStyle(
-                        color: AppTheme.income.withOpacity(0.85),
+                        color: AppTheme.income.withValues(alpha: 0.85),
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -154,7 +154,7 @@ class _HeroSection extends StatelessWidget {
                       Text(
                         budgetLabel,
                         style: TextStyle(
-                          color: budgetColor.withOpacity(0.7),
+                          color: budgetColor.withValues(alpha: 0.7),
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.2,
@@ -194,7 +194,7 @@ class _HeroSection extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppTheme.cardBg,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppTheme.primary.withOpacity(0.3), width: 1),
+                      border: Border.all(color: AppTheme.primary.withValues(alpha: 0.3), width: 1),
                     ),
                     child: const Row(children: [
                       Icon(Icons.edit_rounded, color: AppTheme.primary, size: 13),
@@ -281,7 +281,7 @@ class _HeroSection extends StatelessWidget {
                   color: AppTheme.cardBg,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                      color: AppTheme.primary.withOpacity(0.3), width: 1),
+                      color: AppTheme.primary.withValues(alpha: 0.3), width: 1),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -344,9 +344,9 @@ class _InfoPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.25)),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -359,7 +359,7 @@ class _InfoPill extends StatelessWidget {
             children: [
               Text(label,
                   style: TextStyle(
-                      color: color.withOpacity(0.65), fontSize: 9)),
+                      color: color.withValues(alpha: 0.65), fontSize: 9)),
               Text(value,
                   style: TextStyle(
                       color: color,

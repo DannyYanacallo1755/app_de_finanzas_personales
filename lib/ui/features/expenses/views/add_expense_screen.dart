@@ -160,7 +160,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
             surface: AppTheme.cardBg,
             onSurface: AppTheme.textPrimary,
           ),
-          dialogBackgroundColor: AppTheme.cardBg,
+          dialogTheme: const DialogThemeData(backgroundColor: AppTheme.cardBg),
         ),
         child: child!,
       ),
@@ -268,10 +268,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
                   padding: const EdgeInsets.symmetric(
                       vertical: 32, horizontal: 24),
                   decoration: BoxDecoration(
-                    color: cat.color.withOpacity(0.08),
+                    color: cat.color.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
-                        color: cat.color.withOpacity(0.2), width: 1),
+                        color: cat.color.withValues(alpha: 0.2), width: 1),
                   ),
                   child: Column(
                     children: [
@@ -295,7 +295,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
                             Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                color: cat.color.withOpacity(0.15),
+                                color: cat.color.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(cat.icon,
@@ -304,7 +304,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
                             const SizedBox(width: 8),
                             Text(cat.name,
                                 style: TextStyle(
-                                    color: cat.color.withOpacity(0.9),
+                                    color: cat.color.withValues(alpha: 0.9),
                                     fontWeight: FontWeight.w600,
                                     fontSize: 13)),
                           ],
@@ -353,7 +353,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
                                 hintText: '0.00',
                                 hintStyle: TextStyle(
                                   fontSize: 44,
-                                  color: cat.color.withOpacity(0.25),
+                                  color: cat.color.withValues(alpha: 0.25),
                                   letterSpacing: -1,
                                 ),
                               ),
@@ -409,19 +409,19 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
                           curve: Curves.easeOut,
                           decoration: BoxDecoration(
                             color: selected
-                                ? c.color.withOpacity(0.18)
+                                ? c.color.withValues(alpha: 0.18)
                                 : AppTheme.cardBg,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: selected
-                                  ? c.color.withOpacity(0.6)
+                                  ? c.color.withValues(alpha: 0.6)
                                   : AppTheme.border,
                               width: selected ? 1.5 : 1,
                             ),
                             boxShadow: selected
                                 ? [
                                     BoxShadow(
-                                        color: c.color.withOpacity(0.25),
+                                        color: c.color.withValues(alpha: 0.25),
                                         blurRadius: 10,
                                         offset: const Offset(0, 4))
                                   ]
@@ -490,10 +490,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
                       decoration: InputDecoration(
                         hintText: 'ej. Supermercado, gasolina...',
                         hintStyle: TextStyle(
-                            color: AppTheme.textSecondary.withOpacity(0.5),
+                            color: AppTheme.textSecondary.withValues(alpha: 0.5),
                             fontSize: 14),
                         prefixIcon: Icon(Icons.notes_rounded,
-                            color: AppTheme.textSecondary.withOpacity(0.6),
+                            color: AppTheme.textSecondary.withValues(alpha: 0.6),
                             size: 20),
                         border: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(
@@ -530,7 +530,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
                       child: Row(
                         children: [
                           Icon(Icons.calendar_today_rounded,
-                              color: AppTheme.primary.withOpacity(0.8),
+                              color: AppTheme.primary.withValues(alpha: 0.8),
                               size: 18),
                           const SizedBox(width: 12),
                           AnimatedSwitcher(
@@ -557,7 +557,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
                           ),
                           const Spacer(),
                           Icon(Icons.chevron_right_rounded,
-                              color: AppTheme.textSecondary.withOpacity(0.5),
+                              color: AppTheme.textSecondary.withValues(alpha: 0.5),
                               size: 18),
                         ],
                       ),
@@ -581,7 +581,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
         4,
         FloatingActionButton.extended(
           onPressed: _saving ? null : _save,
-          backgroundColor: _saving ? cat.color.withOpacity(0.6) : cat.color,
+          backgroundColor: _saving ? cat.color.withValues(alpha: 0.6) : cat.color,
           foregroundColor: Colors.white,
           icon: _saving
               ? const SizedBox(

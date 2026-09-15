@@ -26,7 +26,7 @@ class _SpendingBreakdown extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         clipBehavior: Clip.none,
         itemCount: cats.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
         itemBuilder: (_, i) {
           final cat = cats[i];
           final spent = provider.spentByCategory(cat.id);
@@ -39,7 +39,7 @@ class _SpendingBreakdown extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppTheme.cardBg,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: cat.color.withOpacity(0.2)),
+              border: Border.all(color: cat.color.withValues(alpha: 0.2)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,7 +49,7 @@ class _SpendingBreakdown extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(5),
                     decoration: BoxDecoration(
-                      color: cat.color.withOpacity(0.15),
+                      color: cat.color.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(cat.icon, color: cat.color, size: 13),
@@ -57,7 +57,7 @@ class _SpendingBreakdown extends StatelessWidget {
                   const Spacer(),
                   Text(
                     '${pct.toStringAsFixed(0)}%',
-                    style: TextStyle(color: cat.color.withOpacity(0.7), fontSize: 10, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: cat.color.withValues(alpha: 0.7), fontSize: 10, fontWeight: FontWeight.bold),
                   ),
                 ]),
                 const Spacer(),
@@ -77,8 +77,8 @@ class _SpendingBreakdown extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: barRatio,
                     minHeight: 3,
-                    backgroundColor: cat.color.withOpacity(0.12),
-                    valueColor: AlwaysStoppedAnimation<Color>(cat.color.withOpacity(0.7)),
+                    backgroundColor: cat.color.withValues(alpha: 0.12),
+                    valueColor: AlwaysStoppedAnimation<Color>(cat.color.withValues(alpha: 0.7)),
                   ),
                 ),
               ],

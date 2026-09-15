@@ -38,7 +38,7 @@ class _DailyActivity extends StatelessWidget {
               Text(
                 '${byDay.length} días con gasto',
                 style: TextStyle(
-                    color: AppTheme.textSecondary.withOpacity(0.6),
+                    color: AppTheme.textSecondary.withValues(alpha: 0.6),
                     fontSize: 12),
               ),
             ],
@@ -99,7 +99,7 @@ class _DayHeatmap extends StatelessWidget {
                     child: Center(
                       child: Text(d,
                           style: TextStyle(
-                              color: AppTheme.textSecondary.withOpacity(0.35),
+                              color: AppTheme.textSecondary.withValues(alpha: 0.35),
                               fontSize: 10,
                               fontWeight: FontWeight.w600)),
                     ),
@@ -130,15 +130,15 @@ class _DayHeatmap extends StatelessWidget {
                 Color textColor;
                 if (isFuture) {
                   bgColor = Colors.transparent;
-                  textColor = AppTheme.textSecondary.withOpacity(0.18);
+                  textColor = AppTheme.textSecondary.withValues(alpha: 0.18);
                 } else if (hasExpenses) {
                   bgColor =
-                      AppTheme.primary.withOpacity(0.12 + 0.65 * intensity);
+                      AppTheme.primary.withValues(alpha: 0.12 + 0.65 * intensity);
                   textColor =
-                      Colors.white.withOpacity(0.5 + 0.5 * intensity);
+                      Colors.white.withValues(alpha: 0.5 + 0.5 * intensity);
                 } else {
-                  bgColor = AppTheme.surface.withOpacity(0.45);
-                  textColor = AppTheme.textSecondary.withOpacity(0.3);
+                  bgColor = AppTheme.surface.withValues(alpha: 0.45);
+                  textColor = AppTheme.textSecondary.withValues(alpha: 0.3);
                 }
 
                 final date = DateTime(month.year, month.month, day);
@@ -160,7 +160,7 @@ class _DayHeatmap extends StatelessWidget {
                           borderRadius: BorderRadius.circular(7),
                           border: isToday
                               ? Border.all(
-                                  color: AppTheme.primary.withOpacity(0.8),
+                                  color: AppTheme.primary.withValues(alpha: 0.8),
                                   width: 1.5)
                               : null,
                         ),

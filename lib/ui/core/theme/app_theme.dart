@@ -72,7 +72,7 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: cardBg,
-        indicatorColor: primary.withOpacity(0.25),
+        indicatorColor: primary.withValues(alpha: 0.25),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return const IconThemeData(color: primaryGlow);
@@ -142,7 +142,7 @@ class AppTheme {
             s.contains(WidgetState.selected) ? primary : textSecondary),
         trackColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.selected)
-                ? primary.withOpacity(0.4)
+                ? primary.withValues(alpha: 0.4)
                 : surface),
       ),
     );

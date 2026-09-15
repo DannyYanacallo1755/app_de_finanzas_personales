@@ -27,9 +27,9 @@ class ExpenseTile extends StatelessWidget {
         padding: const EdgeInsets.only(right: 20),
         margin: const EdgeInsets.symmetric(vertical: 4),
         decoration: BoxDecoration(
-          color: AppTheme.danger.withOpacity(0.2),
+          color: AppTheme.danger.withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTheme.danger.withOpacity(0.4)),
+          border: Border.all(color: AppTheme.danger.withValues(alpha: 0.4)),
         ),
         child: const Icon(Icons.delete_rounded, color: AppTheme.danger),
       ),
@@ -72,7 +72,7 @@ class ExpenseTile extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: category.color.withOpacity(0.18),
+                backgroundColor: category.color.withValues(alpha: 0.18),
                 child: Icon(category.icon, color: category.color, size: 18),
               ),
               const SizedBox(width: 14),

@@ -86,9 +86,15 @@ class _BudgetSetupScreenState extends State<BudgetSetupScreen>
     _totalController.dispose();
     _fortnight1Controller.dispose();
     _fortnight2Controller.dispose();
-    for (final c in _catControllers.values) c.dispose();
-    for (final c in _catF1Controllers.values) c.dispose();
-    for (final c in _catF2Controllers.values) c.dispose();
+    for (final c in _catControllers.values) {
+      c.dispose();
+    }
+    for (final c in _catF1Controllers.values) {
+      c.dispose();
+    }
+    for (final c in _catF2Controllers.values) {
+      c.dispose();
+    }
     for (final r in _additionalRows) { r.label.dispose(); r.amount.dispose(); }
     super.dispose();
   }
@@ -212,9 +218,9 @@ class _BudgetSetupScreenState extends State<BudgetSetupScreen>
               child: TabBar(
                 controller: _tabController,
                 indicator: BoxDecoration(
-                  color: AppTheme.primary.withOpacity(0.2),
+                  color: AppTheme.primary.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppTheme.primary.withOpacity(0.5), width: 1.5),
+                  border: Border.all(color: AppTheme.primary.withValues(alpha: 0.5), width: 1.5),
                 ),
                 indicatorSize: TabBarIndicatorSize.tab,
                 dividerColor: Colors.transparent,
@@ -483,7 +489,7 @@ class _BudgetTab extends StatelessWidget {
                   ]),
                 ),
               ],
-              Divider(color: AppTheme.border.withOpacity(0.5), height: 1, indent: 16, endIndent: 16),
+              Divider(color: AppTheme.border.withValues(alpha: 0.5), height: 1, indent: 16, endIndent: 16),
               _CompactToggleRow(
                 icon: Icons.pie_chart_rounded,
                 label: 'Límites por categoría',
@@ -537,7 +543,7 @@ class _CardSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.2), width: 1.5),
+        border: Border.all(color: color.withValues(alpha: 0.2), width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -548,7 +554,7 @@ class _CardSection extends StatelessWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: color.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
                   child: Icon(icon, color: color, size: 18),
                 ),
                 const SizedBox(width: 12),
@@ -562,7 +568,7 @@ class _CardSection extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (trailing != null) trailing!,
+                ?trailing,
               ],
             ),
           ),
@@ -595,9 +601,9 @@ class _BigAmountField extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.05),
+        color: color.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: TextFormField(
         controller: controller,
@@ -608,11 +614,11 @@ class _BigAmountField extends StatelessWidget {
         decoration: InputDecoration(
           border: InputBorder.none,
           hintText: hint,
-          hintStyle: TextStyle(color: color.withOpacity(0.25), fontSize: 28, fontWeight: FontWeight.bold),
+          hintStyle: TextStyle(color: color.withValues(alpha: 0.25), fontSize: 28, fontWeight: FontWeight.bold),
           prefixText: r'$ ',
-          prefixStyle: TextStyle(color: color.withOpacity(0.5), fontSize: 20, fontWeight: FontWeight.bold),
+          prefixStyle: TextStyle(color: color.withValues(alpha: 0.5), fontSize: 20, fontWeight: FontWeight.bold),
           suffixText: label,
-          suffixStyle: TextStyle(color: color.withOpacity(0.4), fontSize: 12),
+          suffixStyle: TextStyle(color: color.withValues(alpha: 0.4), fontSize: 12),
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
         ),
@@ -635,9 +641,9 @@ class _SmallAmountField extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.07),
+        color: color.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -655,9 +661,9 @@ class _SmallAmountField extends StatelessWidget {
             decoration: InputDecoration(
               border: InputBorder.none,
               hintText: '0,00',
-              hintStyle: TextStyle(color: color.withOpacity(0.3), fontSize: 18),
+              hintStyle: TextStyle(color: color.withValues(alpha: 0.3), fontSize: 18),
               prefixText: r'$ ',
-              prefixStyle: TextStyle(color: color.withOpacity(0.5), fontSize: 14),
+              prefixStyle: TextStyle(color: color.withValues(alpha: 0.5), fontSize: 14),
               isDense: true,
               contentPadding: const EdgeInsets.only(bottom: 4),
             ),
@@ -682,9 +688,9 @@ class _FortnightField extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.07),
+        color: color.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -700,9 +706,9 @@ class _FortnightField extends StatelessWidget {
             decoration: InputDecoration(
               border: InputBorder.none,
               hintText: '0,00',
-              hintStyle: TextStyle(color: color.withOpacity(0.3), fontSize: 20),
+              hintStyle: TextStyle(color: color.withValues(alpha: 0.3), fontSize: 20),
               prefixText: r'$ ',
-              prefixStyle: TextStyle(color: color.withOpacity(0.5), fontSize: 15),
+              prefixStyle: TextStyle(color: color.withValues(alpha: 0.5), fontSize: 15),
               isDense: true,
               contentPadding: EdgeInsets.zero,
             ),
@@ -728,7 +734,7 @@ class _ToggleRow extends StatelessWidget {
         Icon(icon, color: AppTheme.textSecondary, size: 17),
         const SizedBox(width: 10),
         Expanded(child: Text(label, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13))),
-        Switch(value: value, onChanged: onChanged, activeColor: AppTheme.income),
+        Switch(value: value, onChanged: onChanged, activeThumbColor: AppTheme.income),
       ],
     );
   }
@@ -744,7 +750,7 @@ class _AddButton extends StatelessWidget {
       onTap: onPressed,
       child: Container(
         padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(color: AppTheme.income.withOpacity(0.15), borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: AppTheme.income.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
         child: const Icon(Icons.add_rounded, color: AppTheme.income, size: 20),
       ),
     );
@@ -778,9 +784,9 @@ class _TotalRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.25)),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -818,7 +824,7 @@ class _AdditionalIncomeField extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.background,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.income.withOpacity(0.2)),
+        border: Border.all(color: AppTheme.income.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
@@ -923,9 +929,9 @@ class _StatusRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -988,7 +994,7 @@ class _CompactToggleRow extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.13),
+              color: color.withValues(alpha: 0.13),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, color: color, size: 16),
@@ -1003,7 +1009,7 @@ class _CompactToggleRow extends StatelessWidget {
               ],
             ),
           ),
-          Switch(value: value, onChanged: onChanged, activeColor: AppTheme.primary, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
+          Switch(value: value, onChanged: onChanged, activeThumbColor: AppTheme.primary, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
         ],
       ),
     );
@@ -1078,16 +1084,16 @@ class _CategoryCarouselSectionState extends State<_CategoryCarouselSection> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                 decoration: BoxDecoration(
-                  color: cat.color.withOpacity(0.08),
+                  color: cat.color.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: cat.color.withOpacity(0.22)),
+                  border: Border.all(color: cat.color.withValues(alpha: 0.22)),
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(cat.icon, color: cat.color.withOpacity(0.7), size: 13),
+                  Icon(cat.icon, color: cat.color.withValues(alpha: 0.7), size: 13),
                   const SizedBox(width: 5),
-                  Text(cat.name, style: TextStyle(color: cat.color.withOpacity(0.8), fontSize: 12, fontWeight: FontWeight.w500)),
+                  Text(cat.name, style: TextStyle(color: cat.color.withValues(alpha: 0.8), fontSize: 12, fontWeight: FontWeight.w500)),
                   const SizedBox(width: 5),
-                  Icon(Icons.add_rounded, color: cat.color.withOpacity(0.45), size: 12),
+                  Icon(Icons.add_rounded, color: cat.color.withValues(alpha: 0.45), size: 12),
                 ]),
               ),
             )).toList(),
@@ -1101,7 +1107,7 @@ class _CategoryCarouselSectionState extends State<_CategoryCarouselSection> {
             const Icon(Icons.touch_app_rounded, color: AppTheme.textSecondary, size: 15),
             const SizedBox(width: 8),
             Expanded(child: Text('Toca una categoría para asignarle un límite',
-                style: TextStyle(color: AppTheme.textSecondary.withOpacity(0.65), fontSize: 12))),
+                style: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.65), fontSize: 12))),
           ])
         else
           SizedBox(
@@ -1110,7 +1116,7 @@ class _CategoryCarouselSectionState extends State<_CategoryCarouselSection> {
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
               itemCount: selected.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
               itemBuilder: (_, i) {
                 final cat = selected[i];
                 return _CategoryCarouselCard(
@@ -1158,10 +1164,10 @@ class _CategoryCarouselCard extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [cat.color.withOpacity(0.18), cat.color.withOpacity(0.05)],
+          colors: [cat.color.withValues(alpha: 0.18), cat.color.withValues(alpha: 0.05)],
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: cat.color.withOpacity(0.35), width: 1.2),
+        border: Border.all(color: cat.color.withValues(alpha: 0.35), width: 1.2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1171,7 +1177,7 @@ class _CategoryCarouselCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: cat.color.withOpacity(0.18),
+                color: cat.color.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(cat.icon, color: cat.color, size: 15),
@@ -1185,7 +1191,7 @@ class _CategoryCarouselCard extends StatelessWidget {
           const SizedBox(height: 7),
           // Nombre
           Text(cat.name,
-              style: TextStyle(color: cat.color.withOpacity(0.75), fontSize: 11, fontWeight: FontWeight.w600),
+              style: TextStyle(color: cat.color.withValues(alpha: 0.75), fontSize: 11, fontWeight: FontWeight.w600),
               overflow: TextOverflow.ellipsis),
           const Spacer(),
           // Campos de importe
@@ -1201,9 +1207,9 @@ class _CategoryCarouselCard extends StatelessWidget {
               onChanged: (_) => onChanged(),
               decoration: InputDecoration(
                 hintText: '0',
-                hintStyle: TextStyle(color: cat.color.withOpacity(0.25), fontSize: 20),
+                hintStyle: TextStyle(color: cat.color.withValues(alpha: 0.25), fontSize: 20),
                 prefixText: r'$',
-                prefixStyle: TextStyle(color: cat.color.withOpacity(0.5), fontSize: 14, fontWeight: FontWeight.bold),
+                prefixStyle: TextStyle(color: cat.color.withValues(alpha: 0.5), fontSize: 14, fontWeight: FontWeight.bold),
                 border: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
@@ -1226,7 +1232,7 @@ class _MiniFortnightInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(children: [
-      Text(hint, style: TextStyle(color: color.withOpacity(0.55), fontSize: 10, fontWeight: FontWeight.bold)),
+      Text(hint, style: TextStyle(color: color.withValues(alpha: 0.55), fontSize: 10, fontWeight: FontWeight.bold)),
       const SizedBox(width: 5),
       Expanded(
         child: TextField(
@@ -1237,9 +1243,9 @@ class _MiniFortnightInput extends StatelessWidget {
           textAlign: TextAlign.right,
           decoration: InputDecoration(
             hintText: '0',
-            hintStyle: TextStyle(color: color.withOpacity(0.25), fontSize: 13),
+            hintStyle: TextStyle(color: color.withValues(alpha: 0.25), fontSize: 13),
             prefixText: r'$',
-            prefixStyle: TextStyle(color: color.withOpacity(0.4), fontSize: 11),
+            prefixStyle: TextStyle(color: color.withValues(alpha: 0.4), fontSize: 11),
             border: InputBorder.none,
             isDense: true,
             contentPadding: EdgeInsets.zero,

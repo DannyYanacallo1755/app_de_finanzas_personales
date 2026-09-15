@@ -112,8 +112,8 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
           height: 3,
           decoration: BoxDecoration(
             gradient: LinearGradient(colors: [
-              accentColor.withOpacity(0.7),
-              accentColor.withOpacity(0.15),
+              accentColor.withValues(alpha: 0.7),
+              accentColor.withValues(alpha: 0.15),
             ]),
           ),
         ),
@@ -126,7 +126,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
               GestureDetector(
                 onTap: _closeTxView,
                 child: Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppTheme.textSecondary.withOpacity(0.5), size: 18),
+                    color: AppTheme.textSecondary.withValues(alpha: 0.5), size: 18),
               ),
               const SizedBox(width: 14),
               if (cat != null)
@@ -134,10 +134,10 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: accentColor.withOpacity(0.12),
+                    color: accentColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                        color: accentColor.withOpacity(0.2), width: 1),
+                        color: accentColor.withValues(alpha: 0.2), width: 1),
                   ),
                   child: Icon(cat.icon, color: accentColor, size: 18),
                 ),
@@ -161,7 +161,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                       '${filtered.length} ${filtered.length == 1 ? 'transacción' : 'transacciones'}'
                       '  ·  ${AppTheme.formatCurrency(total)}',
                       style: TextStyle(
-                          color: AppTheme.textSecondary.withOpacity(0.4),
+                          color: AppTheme.textSecondary.withValues(alpha: 0.4),
                           fontSize: 11),
                     ),
                   ],
@@ -171,7 +171,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
           ),
         ),
         Divider(
-            color: AppTheme.border.withOpacity(0.22),
+            color: AppTheme.border.withValues(alpha: 0.22),
             height: 24,
             indent: 20,
             endIndent: 20),
@@ -181,7 +181,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
               ? Center(
                   child: Text('Sin movimientos',
                       style: TextStyle(
-                          color: AppTheme.textSecondary.withOpacity(0.35),
+                          color: AppTheme.textSecondary.withValues(alpha: 0.35),
                           fontSize: 13)))
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
@@ -266,7 +266,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                       children: [
                         Text(dateLabel,
                             style: TextStyle(
-                                color: AppTheme.textSecondary.withOpacity(0.55),
+                                color: AppTheme.textSecondary.withValues(alpha: 0.55),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 0.3)),
@@ -280,7 +280,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                         Text(
                             '${expenses.length} ${expenses.length == 1 ? 'gasto' : 'gastos'}',
                             style: TextStyle(
-                                color: AppTheme.textSecondary.withOpacity(0.45),
+                                color: AppTheme.textSecondary.withValues(alpha: 0.45),
                                 fontSize: 13)),
                       ],
                     ),
@@ -290,10 +290,10 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: dominantCat.color.withOpacity(0.1),
+                        color: dominantCat.color.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                            color: dominantCat.color.withOpacity(0.2)),
+                            color: dominantCat.color.withValues(alpha: 0.2)),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -339,7 +339,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                         return Expanded(
                           flex: flex,
                           child: Container(
-                            color: cat.color.withOpacity(i == 0
+                            color: cat.color.withValues(alpha: i == 0
                                 ? 0.9
                                 : (0.65 - i * 0.07).clamp(0.15, 0.65)),
                           ),
@@ -371,7 +371,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                             Text(cat.name,
                                 style: TextStyle(
                                     color:
-                                        AppTheme.textSecondary.withOpacity(0.55),
+                                        AppTheme.textSecondary.withValues(alpha: 0.55),
                                     fontSize: 10,
                                     fontWeight: FontWeight.w500)),
                           ],
@@ -395,7 +395,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                 children: [
                   Text('POR CATEGORÍA',
                       style: TextStyle(
-                          color: AppTheme.textSecondary.withOpacity(0.4),
+                          color: AppTheme.textSecondary.withValues(alpha: 0.4),
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.4)),
@@ -412,7 +412,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 8),
                         decoration: BoxDecoration(
-                          color: AppTheme.surface.withOpacity(0.28),
+                          color: AppTheme.surface.withValues(alpha: 0.28),
                           borderRadius: BorderRadius.circular(14),
                           border: Border(
                               left: BorderSide(color: cat.color, width: 3)),
@@ -425,7 +425,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                                 width: 34,
                                 height: 34,
                                 decoration: BoxDecoration(
-                                  color: cat.color.withOpacity(0.13),
+                                  color: cat.color.withValues(alpha: 0.13),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Icon(cat.icon,
@@ -450,10 +450,10 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                                         value: pct,
                                         minHeight: 3,
                                         backgroundColor:
-                                            cat.color.withOpacity(0.1),
+                                            cat.color.withValues(alpha: 0.1),
                                         valueColor:
                                             AlwaysStoppedAnimation(
-                                                cat.color.withOpacity(0.65)),
+                                                cat.color.withValues(alpha: 0.65)),
                                       ),
                                     ),
                                   ],
@@ -473,13 +473,13 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: cat.color.withOpacity(0.12),
+                                      color: cat.color.withValues(alpha: 0.12),
                                       borderRadius:
                                           BorderRadius.circular(6),
                                     ),
                                     child: Text(pctLabel,
                                         style: TextStyle(
-                                            color: cat.color.withOpacity(0.8),
+                                            color: cat.color.withValues(alpha: 0.8),
                                             fontSize: 10,
                                             fontWeight: FontWeight.w600)),
                                   ),
@@ -488,7 +488,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                               const SizedBox(width: 6),
                               Icon(Icons.chevron_right_rounded,
                                   color:
-                                      AppTheme.textSecondary.withOpacity(0.3),
+                                      AppTheme.textSecondary.withValues(alpha: 0.3),
                                   size: 16),
                             ],
                           ),
@@ -512,7 +512,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                   const SizedBox(height: 24),
                   Text('CUÁNDO GASTASTE',
                       style: TextStyle(
-                          color: AppTheme.textSecondary.withOpacity(0.4),
+                          color: AppTheme.textSecondary.withValues(alpha: 0.4),
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.4)),
@@ -545,7 +545,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                   const SizedBox(height: 24),
                   Text('DETALLE',
                       style: TextStyle(
-                          color: AppTheme.textSecondary.withOpacity(0.4),
+                          color: AppTheme.textSecondary.withValues(alpha: 0.4),
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.4)),
@@ -565,7 +565,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                         isLast: i == expenses.length - 1);
                   }),
                   const SizedBox(height: 8),
-                  Divider(color: AppTheme.border.withOpacity(0.3), height: 1),
+                  Divider(color: AppTheme.border.withValues(alpha: 0.3), height: 1),
                   GestureDetector(
                     onTap: () => _openTxView(null),
                     child: Padding(
@@ -575,18 +575,18 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                           Text('Todos los movimientos',
                               style: TextStyle(
                                   color:
-                                      AppTheme.textSecondary.withOpacity(0.5),
+                                      AppTheme.textSecondary.withValues(alpha: 0.5),
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500)),
                           const Spacer(),
                           Text('${expenses.length}',
                               style: TextStyle(
                                   color:
-                                      AppTheme.textSecondary.withOpacity(0.3),
+                                      AppTheme.textSecondary.withValues(alpha: 0.3),
                                   fontSize: 12)),
                           const SizedBox(width: 4),
                           Icon(Icons.arrow_forward_rounded,
-                              color: AppTheme.textSecondary.withOpacity(0.25),
+                              color: AppTheme.textSecondary.withValues(alpha: 0.25),
                               size: 13),
                         ],
                       ),
@@ -652,7 +652,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
 
                     return AnimatedBuilder(
                       animation: _txCtrl,
-                      builder: (_, __) {
+                      builder: (_, _) {
                         final slideVal = panelSlide.value;
                         final panelTop = bc.maxHeight * 0.28 * slideVal;
 
@@ -745,10 +745,10 @@ class _TimeSlotCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: active ? c.withOpacity(0.08) : AppTheme.surface.withOpacity(0.18),
+        color: active ? c.withValues(alpha: 0.08) : AppTheme.surface.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: active ? c.withOpacity(0.22) : AppTheme.border.withOpacity(0.3),
+          color: active ? c.withValues(alpha: 0.22) : AppTheme.border.withValues(alpha: 0.3),
         ),
       ),
       child: Column(
@@ -760,12 +760,12 @@ class _TimeSlotCard extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: active
-                      ? c.withOpacity(0.14)
-                      : AppTheme.surface.withOpacity(0.35),
+                      ? c.withValues(alpha: 0.14)
+                      : AppTheme.surface.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(slot.icon,
-                    color: active ? c : AppTheme.textSecondary.withOpacity(0.25),
+                    color: active ? c : AppTheme.textSecondary.withValues(alpha: 0.25),
                     size: 15),
               ),
               const Spacer(),
@@ -774,13 +774,13 @@ class _TimeSlotCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                   decoration: BoxDecoration(
-                    color: c.withOpacity(0.12),
+                    color: c.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     '${slot.count} ${slot.count == 1 ? 'gasto' : 'gastos'}',
                     style: TextStyle(
-                        color: c.withOpacity(0.75),
+                        color: c.withValues(alpha: 0.75),
                         fontSize: 9,
                         fontWeight: FontWeight.w700),
                   ),
@@ -792,18 +792,18 @@ class _TimeSlotCard extends StatelessWidget {
               style: TextStyle(
                   color: active
                       ? AppTheme.textPrimary
-                      : AppTheme.textSecondary.withOpacity(0.3),
+                      : AppTheme.textSecondary.withValues(alpha: 0.3),
                   fontSize: 13,
                   fontWeight: FontWeight.w600)),
           Text(slot.range,
               style: TextStyle(
-                  color: AppTheme.textSecondary.withOpacity(0.35),
+                  color: AppTheme.textSecondary.withValues(alpha: 0.35),
                   fontSize: 10)),
           const SizedBox(height: 10),
           Text(
             active ? AppTheme.formatCurrency(slot.amount) : '—',
             style: TextStyle(
-                color: active ? c : AppTheme.textSecondary.withOpacity(0.2),
+                color: active ? c : AppTheme.textSecondary.withValues(alpha: 0.2),
                 fontSize: active ? 17 : 15,
                 fontWeight: FontWeight.bold,
                 letterSpacing: -0.5),
@@ -814,9 +814,9 @@ class _TimeSlotCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: ratio,
               minHeight: 3,
-              backgroundColor: c.withOpacity(0.1),
+              backgroundColor: c.withValues(alpha: 0.1),
               valueColor: AlwaysStoppedAnimation(
-                  active ? c.withOpacity(0.6) : Colors.transparent),
+                  active ? c.withValues(alpha: 0.6) : Colors.transparent),
             ),
           ),
         ],
@@ -853,7 +853,7 @@ class _TimelineRow extends StatelessWidget {
               padding: const EdgeInsets.only(top: 3),
               child: Text(time,
                   style: TextStyle(
-                      color: AppTheme.textSecondary.withOpacity(0.45),
+                      color: AppTheme.textSecondary.withValues(alpha: 0.45),
                       fontSize: 11,
                       fontWeight: FontWeight.w600)),
             ),
@@ -870,7 +870,7 @@ class _TimelineRow extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                        color: cat.color.withOpacity(0.45),
+                        color: cat.color.withValues(alpha: 0.45),
                         blurRadius: 5,
                         spreadRadius: 1),
                   ],
@@ -881,7 +881,7 @@ class _TimelineRow extends StatelessWidget {
                   child: Container(
                     width: 1,
                     margin: const EdgeInsets.symmetric(vertical: 4),
-                    color: AppTheme.border.withOpacity(0.4),
+                    color: AppTheme.border.withValues(alpha: 0.4),
                   ),
                 ),
             ],
@@ -895,10 +895,10 @@ class _TimelineRow extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
                 decoration: BoxDecoration(
-                  color: cat.color.withOpacity(0.05),
+                  color: cat.color.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(13),
                   border:
-                      Border.all(color: cat.color.withOpacity(0.18)),
+                      Border.all(color: cat.color.withValues(alpha: 0.18)),
                 ),
                 child: Row(
                   children: [
@@ -906,7 +906,7 @@ class _TimelineRow extends StatelessWidget {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: cat.color.withOpacity(0.13),
+                        color: cat.color.withValues(alpha: 0.13),
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: Icon(cat.icon, color: cat.color, size: 15),
@@ -928,7 +928,7 @@ class _TimelineRow extends StatelessWidget {
                           ),
                           Text(cat.name,
                               style: TextStyle(
-                                  color: cat.color.withOpacity(0.55),
+                                  color: cat.color.withValues(alpha: 0.55),
                                   fontSize: 10)),
                         ],
                       ),

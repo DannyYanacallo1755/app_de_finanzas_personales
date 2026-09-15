@@ -21,7 +21,7 @@ class _CategoryBarChart extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: cats.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
         itemBuilder: (_, i) {
           final cat = cats[i];
           final budget = provider.budgetForCategory(cat.id);
@@ -56,7 +56,7 @@ class _CategoryBarChart extends StatelessWidget {
                     alignment: Alignment.bottomCenter,
                     children: [
                       Positioned.fill(
-                        child: _DashedBar(color: cat.color.withOpacity(0.25)),
+                        child: _DashedBar(color: cat.color.withValues(alpha: 0.25)),
                       ),
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 700),
@@ -64,7 +64,7 @@ class _CategoryBarChart extends StatelessWidget {
                         width: barWidth,
                         height: fillH.clamp(0, barMaxH),
                         decoration: BoxDecoration(
-                          color: barColor.withOpacity(0.82),
+                          color: barColor.withValues(alpha: 0.82),
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
@@ -73,7 +73,7 @@ class _CategoryBarChart extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
-                            color: AppTheme.background.withOpacity(0.75),
+                            color: AppTheme.background.withValues(alpha: 0.75),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(cat.icon, color: barColor, size: 13),
