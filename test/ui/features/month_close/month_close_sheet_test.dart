@@ -1,5 +1,6 @@
 import 'package:contador/data/repositories/budget_repository.dart';
 import 'package:contador/data/repositories/expense_repository.dart';
+import 'package:contador/data/repositories/recurring_expense_repository.dart';
 import 'package:contador/domain/models/expense.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
 import 'package:contador/domain/use_cases/month_closing_service.dart';
@@ -42,6 +43,8 @@ void main() {
       providers: [
         Provider<BudgetRepository>.value(value: budgets),
         Provider<ExpenseRepository>.value(value: expenses),
+        Provider<RecurringExpenseRepository>.value(
+            value: InMemoryRecurringExpenseRepository()),
         ChangeNotifierProvider<AppProvider>.value(value: app),
       ],
       child: MaterialApp(

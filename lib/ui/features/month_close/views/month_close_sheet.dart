@@ -1,5 +1,6 @@
 import 'package:contador/data/repositories/budget_repository.dart';
 import 'package:contador/data/repositories/expense_repository.dart';
+import 'package:contador/data/repositories/recurring_expense_repository.dart';
 import 'package:contador/domain/models/category.dart';
 import 'package:contador/domain/models/month_key.dart';
 import 'package:contador/domain/models/month_summary.dart';
@@ -21,6 +22,7 @@ class MonthCloseSheet extends StatelessWidget {
     final app = context.read<AppProvider>();
     final budgets = context.read<BudgetRepository>();
     final expenses = context.read<ExpenseRepository>();
+    final recurring = context.read<RecurringExpenseRepository>();
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -34,6 +36,7 @@ class MonthCloseSheet extends StatelessWidget {
           monthKey: monthKey,
           budgets: budgets,
           expenses: expenses,
+          recurring: recurring,
           app: app,
         )..load(),
         child: const MonthCloseSheet(),
@@ -144,6 +147,19 @@ class MonthCloseSheet extends StatelessWidget {
                             ),
                           ],
                         ),
+                        if (vm.upcomingRecurring.isNotEmpty) ...[
+                          const SizedBox(height: 24),
+                          _SectionLabel(
+                            'GASTOS FIJOS DE ${nextName.toUpperCase()}',
+                          ),
+                          const SizedBox(height: 8),
+                          for (final item in vm.upcomingRecurring)
+                            _AmountRow(
+                              '${item.description.isEmpty ? Category.findById(item.categoryId).name : item.description} · día ${item.dayOfMonth}',
+                              -item.amount,
+                              signed: true,
+                            ),
+                        ],
                         if (vm.asksForConfig) ...[
                           const SizedBox(height: 24),
                           _SectionLabel(

@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:contador/data/repositories/budget_repository.dart';
 import 'package:contador/data/repositories/expense_repository.dart';
+import 'package:contador/data/repositories/recurring_expense_repository.dart';
 import 'package:contador/domain/models/additional_income.dart';
 import 'package:contador/domain/models/expense.dart';
 import 'package:contador/domain/models/month_key.dart';
 import 'package:contador/domain/models/month_summary.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
+import 'package:contador/domain/models/recurring_expense.dart';
 import 'package:contador/ui/core/app_provider.dart';
 import 'package:flutter/foundation.dart';
 
@@ -16,14 +18,17 @@ class MonthCloseViewModel extends ChangeNotifier {
     required this.monthKey,
     required BudgetRepository budgets,
     required ExpenseRepository expenses,
+    required RecurringExpenseRepository recurring,
     required AppProvider app,
   }) : _budgets = budgets,
        _expenses = expenses,
+       _recurring = recurring,
        _app = app;
 
   final String monthKey;
   final BudgetRepository _budgets;
   final ExpenseRepository _expenses;
+  final RecurringExpenseRepository _recurring;
   final AppProvider _app;
 
   MonthlyBudget? _budget;
@@ -33,6 +38,7 @@ class MonthCloseViewModel extends ChangeNotifier {
   bool _closing = false;
   bool _copyConfig = true;
   bool _nextMonthExists = false;
+  List<RecurringExpense> _upcomingRecurring = const [];
   String? _error;
   bool _disposed = false;
 
@@ -42,6 +48,9 @@ class MonthCloseViewModel extends ChangeNotifier {
   bool get copyConfig => _copyConfig;
   String? get error => _error;
   bool get alreadyClosed => _budget?.closed ?? false;
+
+  /// Gastos fijos que se registrarán el mes siguiente.
+  List<RecurringExpense> get upcomingRecurring => _upcomingRecurring;
 
   /// Solo se pregunta qué configuración usar si el mes siguiente no existe.
   bool get asksForConfig => !alreadyClosed && !_nextMonthExists;
@@ -57,6 +66,9 @@ class MonthCloseViewModel extends ChangeNotifier {
 
   Future<void> load() async {
     _nextMonthExists = await _budgets.getBudget(nextMonthKey) != null;
+    _upcomingRecurring = (await _recurring.getAll())
+        .where((item) => item.appliesTo(nextMonthKey))
+        .toList();
     await _reloadBudget();
     if (_disposed) return;
     _sub = _expenses.watchMonth(monthKey).listen((list) {

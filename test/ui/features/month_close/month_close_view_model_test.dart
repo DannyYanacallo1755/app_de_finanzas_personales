@@ -1,5 +1,6 @@
 import 'package:contador/domain/models/expense.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
+import 'package:contador/domain/models/recurring_expense.dart';
 import 'package:contador/domain/use_cases/month_closing_service.dart';
 import 'package:contador/ui/core/app_provider.dart';
 import 'package:contador/ui/features/month_close/view_models/month_close_view_model.dart';
@@ -8,38 +9,33 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../fakes/in_memory_repositories.dart';
 
 Expense _expense(double amount, DateTime date) => Expense(
-  id: '',
-  amount: amount,
-  categoryId: 'food',
-  description: '',
-  date: date,
-);
+      id: '',
+      amount: amount,
+      categoryId: 'food',
+      description: '',
+      date: date,
+    );
 
 void main() {
   late InMemoryBudgetRepository budgets;
   late InMemoryExpenseRepository expenses;
+  late InMemoryRecurringExpenseRepository recurring;
   late AppProvider app;
 
   setUp(() {
     budgets = InMemoryBudgetRepository();
     expenses = InMemoryExpenseRepository();
+    recurring = InMemoryRecurringExpenseRepository();
     DateTime clock() => DateTime(2026, 9, 2);
     app = AppProvider(
       budgets: budgets,
       expenses: expenses,
       closing: MonthClosingService(
-        budgets: budgets,
-        expenses: expenses,
-        clock: clock,
-      ),
+          budgets: budgets, expenses: expenses, clock: clock),
       clock: clock,
     );
     budgets.budgets['2026-08'] = MonthlyBudget(
-      monthKey: '2026-08',
-      income: 1000,
-      totalBudget: 800,
-      carryOver: 100,
-    );
+        monthKey: '2026-08', income: 1000, totalBudget: 800, carryOver: 100);
   });
 
   tearDown(() => app.dispose());
@@ -49,6 +45,7 @@ void main() {
       monthKey: '2026-08',
       budgets: budgets,
       expenses: expenses,
+      recurring: recurring,
       app: app,
     );
     addTearDown(vm.dispose);
@@ -67,11 +64,10 @@ void main() {
     expect(vm.asksForConfig, isTrue);
   });
 
-  test('does not ask for config when the next month already exists', () async {
-    budgets.budgets['2026-09'] = MonthlyBudget(
-      monthKey: '2026-09',
-      totalBudget: 500,
-    );
+  test('does not ask for config when the next month already exists',
+      () async {
+    budgets.budgets['2026-09'] =
+        MonthlyBudget(monthKey: '2026-09', totalBudget: 500);
     final vm = build();
 
     await vm.load();
@@ -92,28 +88,48 @@ void main() {
     expect(vm.additionalIncomes.single.label, 'Reembolso');
   });
 
-  test(
-    'confirmClose from scratch carries the balance to an empty month',
-    () async {
-      final vm = build();
-      await vm.load();
-      vm.setCopyConfig(false);
+  test('confirmClose from scratch carries the balance to an empty month',
+      () async {
+    final vm = build();
+    await vm.load();
+    vm.setCopyConfig(false);
 
-      expect(await vm.confirmClose(), isTrue);
+    expect(await vm.confirmClose(), isTrue);
 
-      expect(budgets.budgets['2026-08']!.closed, isTrue);
-      final september = budgets.budgets['2026-09']!;
-      expect(september.carryOver, 1100);
-      expect(september.income, 0);
-      expect(vm.alreadyClosed, isFalse);
-    },
-  );
+    expect(budgets.budgets['2026-08']!.closed, isTrue);
+    final september = budgets.budgets['2026-09']!;
+    expect(september.carryOver, 1100);
+    expect(september.income, 0);
+    expect(vm.alreadyClosed, isFalse);
+  });
+
+  test('lists the recurring expenses that apply to the next month', () async {
+    recurring.items['r1'] = const RecurringExpense(
+        id: 'r1',
+        amount: 500,
+        categoryId: 'home',
+        description: 'Arriendo',
+        dayOfMonth: 5);
+    recurring.items['r2'] = const RecurringExpense(
+        id: 'r2',
+        amount: 30,
+        categoryId: 'services',
+        description: 'Internet',
+        dayOfMonth: 10,
+        startMonth: '2026-10');
+    final vm = build();
+
+    await vm.load();
+
+    expect(vm.upcomingRecurring.single.description, 'Arriendo');
+  });
 
   test('load does not subscribe after dispose', () async {
     final vm = MonthCloseViewModel(
       monthKey: '2026-08',
       budgets: budgets,
       expenses: expenses,
+      recurring: recurring,
       app: app,
     );
 

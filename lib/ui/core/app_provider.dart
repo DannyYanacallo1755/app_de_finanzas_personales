@@ -8,7 +8,9 @@ import 'package:contador/domain/models/month_key.dart';
 import 'package:contador/domain/models/month_summary.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
 import 'package:contador/domain/models/payment_method.dart';
+import 'package:contador/domain/models/recurring_expense.dart';
 import 'package:contador/domain/use_cases/month_closing_service.dart';
+import 'package:contador/domain/use_cases/recurring_expense_generator.dart';
 import 'package:flutter/foundation.dart';
 
 class AppProvider extends ChangeNotifier {
@@ -16,10 +18,12 @@ class AppProvider extends ChangeNotifier {
     required BudgetRepository budgets,
     required ExpenseRepository expenses,
     required MonthClosingService closing,
+    RecurringExpenseGenerator? recurring,
     DateTime Function()? clock,
   })  : _budgets = budgets,
         _expensesRepo = expenses,
         _closing = closing,
+        _recurring = recurring,
         _clock = clock ?? DateTime.now {
     final now = _clock();
     _selectedMonth = DateTime(now.year, now.month);
@@ -28,6 +32,7 @@ class AppProvider extends ChangeNotifier {
   final BudgetRepository _budgets;
   final ExpenseRepository _expensesRepo;
   final MonthClosingService _closing;
+  final RecurringExpenseGenerator? _recurring;
   final DateTime Function() _clock;
 
   late DateTime _selectedMonth;
@@ -37,6 +42,7 @@ class AppProvider extends ChangeNotifier {
   StreamSubscription<List<Expense>>? _expensesSub;
   int _loadGeneration = 0;
   String? _pendingCloseMonthKey;
+  List<RecurringExpense> _pendingRecurring = const [];
 
   DateTime get selectedMonth => _selectedMonth;
   MonthlyBudget? get budget => _budget;
@@ -78,6 +84,13 @@ class AppProvider extends ChangeNotifier {
   double remainingByMethod(PaymentMethod method) =>
       (method == PaymentMethod.cash ? incomeCash : incomeBank) -
       spentByMethod(method);
+
+  /// Gastos fijos del mes actual que aún no llegaron a su día.
+  List<RecurringExpense> get pendingRecurring =>
+      isCurrentMonth ? _pendingRecurring : const [];
+
+  double get pendingRecurringTotal =>
+      pendingRecurring.fold(0.0, (sum, item) => sum + item.amount);
 
   // ─── Income ───────────────────────────────────────────────────────────────
 
@@ -169,8 +182,25 @@ class AppProvider extends ChangeNotifier {
   // ─── Init & Load ─────────────────────────────────────────────────────────
 
   Future<void> init() async {
+    await _syncRecurring();
     await _loadMonth();
     await refreshPendingClose();
+  }
+
+  /// Registra los gastos fijos que ya tocan y actualiza los pendientes.
+  Future<void> refreshRecurring() async {
+    await _syncRecurring();
+    await _reloadBudget();
+  }
+
+  Future<void> _syncRecurring() async {
+    final generator = _recurring;
+    if (generator == null) return;
+    final now = _clock();
+    final key = MonthKey.of(now);
+    final created = await generator.generateDue(key, now);
+    if (created.isNotEmpty) await _closing.propagateFrom(key);
+    _pendingRecurring = await generator.pending(key);
   }
 
   Future<void> refreshPendingClose() async {
