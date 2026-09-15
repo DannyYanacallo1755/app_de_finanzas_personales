@@ -37,6 +37,9 @@ class _DashboardTab extends StatelessWidget {
               // ── Hero ──────────────────────────────────────────────────
               _HeroSection(provider: p),
 
+              // ── Por pagar ─────────────────────────────────────────────
+              _ExpectedExpensesSection(provider: p),
+
               // ── Category bar chart ────────────────────────────────────
               if (p.budget?.useCategoryBudgets == true &&
                   p.budget!.categoryBudgets.isNotEmpty) ...[
