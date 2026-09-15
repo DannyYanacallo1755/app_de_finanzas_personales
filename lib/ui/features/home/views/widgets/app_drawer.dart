@@ -6,12 +6,14 @@ class _AppDrawer extends StatelessWidget {
   final VoidCallback onHistory;
   final VoidCallback onCloseMonth;
   final VoidCallback onRecurring;
+  final VoidCallback onCompare;
   final void Function(BuildContext ctx) onSettings;
 
   const _AppDrawer({
     required this.onHistory,
     required this.onCloseMonth,
     required this.onRecurring,
+    required this.onCompare,
     required this.onSettings,
   });
 
@@ -69,6 +71,11 @@ class _AppDrawer extends StatelessWidget {
                   : Icons.event_available_rounded,
               label: p.isSelectedMonthClosed ? 'Resumen del mes' : 'Cerrar mes',
               onTap: onCloseMonth,
+            ),
+            _DrawerItem(
+              icon: Icons.bar_chart_rounded,
+              label: 'Comparar meses',
+              onTap: onCompare,
             ),
             _DrawerItem(
               icon: Icons.event_repeat_rounded,
