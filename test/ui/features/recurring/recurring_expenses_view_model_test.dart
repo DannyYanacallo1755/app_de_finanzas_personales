@@ -11,6 +11,7 @@ const RecurringDraft _rent = (
   description: 'Arriendo',
   dayOfMonth: 5,
   paymentMethod: PaymentMethod.bank,
+  onDate: null,
 );
 
 void main() {
@@ -71,6 +72,7 @@ void main() {
       description: 'Internet',
       dayOfMonth: 20,
       paymentMethod: null,
+      onDate: null,
     ));
     await pumpEventQueue();
     expect(vm.monthlyTotal, 530);

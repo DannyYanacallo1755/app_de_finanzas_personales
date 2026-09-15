@@ -57,4 +57,50 @@ void main() {
     expect(rent.dateIn('2027-02'), DateTime(2027, 2, 28, 9));
     expect(rent.dateIn('2026-10'), DateTime(2026, 10, 31, 9));
   });
+
+  group('one-time', () {
+    final dentist = RecurringExpense(
+      id: 'r2',
+      amount: 80,
+      categoryId: 'health',
+      description: 'Dentista',
+      dayOfMonth: 12,
+      onDate: DateTime(2026, 11, 12),
+    );
+
+    test('round trip keeps onDate', () {
+      final restored = RecurringExpense.fromMap('r2', dentist.toMap());
+
+      expect(restored.onDate, DateTime(2026, 11, 12));
+      expect(restored.isOneTime, isTrue);
+      expect(restored.draft.onDate, DateTime(2026, 11, 12));
+      expect(RecurringExpense.fromDraft(restored.draft).onDate,
+          DateTime(2026, 11, 12));
+      expect(restored.copyWith(active: false).onDate, DateTime(2026, 11, 12));
+    });
+
+    test('document without onDate is monthly', () {
+      final restored = RecurringExpense.fromMap('r1', {
+        'amount': 500,
+        'categoryId': 'home',
+        'description': 'Arriendo',
+        'dayOfMonth': 5,
+      });
+
+      expect(restored.onDate, isNull);
+      expect(restored.isOneTime, isFalse);
+      expect(rent.isOneTime, isFalse);
+    });
+
+    test('appliesTo only its own month', () {
+      expect(dentist.appliesTo('2026-10'), isFalse);
+      expect(dentist.appliesTo('2026-11'), isTrue);
+      expect(dentist.appliesTo('2026-12'), isFalse);
+      expect(dentist.copyWith(active: false).appliesTo('2026-11'), isFalse);
+    });
+
+    test('dateIn uses the exact date', () {
+      expect(dentist.dateIn('2026-11'), DateTime(2026, 11, 12, 9));
+    });
+  });
 }

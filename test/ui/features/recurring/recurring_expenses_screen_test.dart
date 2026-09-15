@@ -1,6 +1,6 @@
 import 'package:contador/data/repositories/recurring_expense_repository.dart';
+import 'package:contador/domain/use_cases/expected_expense_service.dart';
 import 'package:contador/domain/use_cases/month_closing_service.dart';
-import 'package:contador/domain/use_cases/recurring_expense_generator.dart';
 import 'package:contador/ui/core/app_provider.dart';
 import 'package:contador/ui/features/recurring/views/recurring_expenses_screen.dart';
 import 'package:flutter/material.dart';
@@ -25,8 +25,8 @@ void main() {
       budgets: budgets,
       expenses: expenses,
       closing: MonthClosingService(budgets: budgets, expenses: expenses),
-      recurring:
-          RecurringExpenseGenerator(recurring: recurring, expenses: expenses),
+      expected:
+          ExpectedExpenseService(recurring: recurring, expenses: expenses),
     );
     addTearDown(app.dispose);
 

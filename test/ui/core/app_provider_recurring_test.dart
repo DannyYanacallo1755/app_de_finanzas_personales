@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:contador/domain/models/monthly_budget.dart';
 import 'package:contador/domain/models/recurring_expense.dart';
+import 'package:contador/domain/use_cases/expected_expense_service.dart';
 import 'package:contador/domain/use_cases/month_closing_service.dart';
-import 'package:contador/domain/use_cases/recurring_expense_generator.dart';
 import 'package:contador/ui/core/app_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -50,8 +50,8 @@ void main() {
       expenses: expenses,
       closing: MonthClosingService(
           budgets: budgets, expenses: expenses, clock: clock),
-      recurring:
-          RecurringExpenseGenerator(recurring: recurring, expenses: expenses),
+      expected:
+          ExpectedExpenseService(recurring: recurring, expenses: expenses),
       clock: clock,
     );
     budgets.budgets['2026-09'] =
@@ -62,35 +62,71 @@ void main() {
 
   tearDown(() => app.dispose());
 
-  test('init registers due recurring expenses and lists pending ones',
+  test('init does not register expenses even when items are due', () async {
+    await app.init();
+    await pumpEventQueue();
+
+    expect(expenses.all, isEmpty);
+    expect(app.balance, 1000);
+    expect(recurring.items['r1']!.lastGeneratedMonth, isNull);
+  });
+
+  test('expectedItems lists due and upcoming items of the current month',
       () async {
     await app.init();
     await pumpEventQueue();
 
-    expect(app.expenses.single.description, 'Arriendo');
-    expect(app.balance, 500);
-    expect(app.pendingRecurring.single.description, 'Internet');
-    expect(app.pendingRecurringTotal, 30);
+    expect(app.expectedItems.map((e) => e.item.description),
+        ['Arriendo', 'Internet']);
+    expect(app.dueExpected.single.item.description, 'Arriendo');
+    expect(app.expectedPendingTotal, 530);
   });
 
-  test('pending recurring expenses only show on the current month', () async {
+  test('expectedItems is empty on past months', () async {
     await app.init();
+    await pumpEventQueue();
 
     await app.changeMonth(DateTime(2026, 8));
 
-    expect(app.pendingRecurring, isEmpty);
-    expect(app.pendingRecurringTotal, 0);
+    expect(app.expectedItems, isEmpty);
+    expect(app.dueExpected, isEmpty);
+    expect(app.expectedPendingTotal, 0);
+  });
+
+  test('confirmExpected registers the confirmed amount', () async {
+    await app.init();
+    await pumpEventQueue();
+
+    await app.confirmExpected(app.dueExpected.single, 480);
+    await pumpEventQueue();
+
+    expect(expenses.all.single.amount, 480);
+    expect(expenses.all.single.id, 'rec_r1_2026-09');
+    expect(app.balance, 520);
+    expect(app.expectedItems.map((e) => e.item.id), ['r2']);
+  });
+
+  test('skipExpected removes the item without an expense', () async {
+    await app.init();
+    await pumpEventQueue();
+
+    await app.skipExpected(app.dueExpected.single);
+    await pumpEventQueue();
+
+    expect(expenses.all, isEmpty);
+    expect(app.expectedItems.map((e) => e.item.id), ['r2']);
   });
 
   test('refreshRecurring picks up newly created items', () async {
     await app.init();
+    await pumpEventQueue();
     recurring.items['r3'] = _item('r3', 'Gimnasio', 25, 1);
 
     await app.refreshRecurring();
-    await pumpEventQueue();
 
-    expect(app.expenses.map((e) => e.description),
-        containsAll(['Arriendo', 'Gimnasio']));
+    expect(app.expectedItems.map((e) => e.item.description),
+        ['Gimnasio', 'Arriendo', 'Internet']);
+    expect(expenses.all, isEmpty);
   });
 
   group('init with a failing or slow recurring repository', () {
@@ -101,14 +137,14 @@ void main() {
         expenses: expenses,
         closing: MonthClosingService(
             budgets: budgets, expenses: expenses, clock: clock),
-        recurring: RecurringExpenseGenerator(recurring: repo, expenses: expenses),
+        expected: ExpectedExpenseService(recurring: repo, expenses: expenses),
         clock: clock,
       );
       addTearDown(provider.dispose);
       return provider;
     }
 
-    test('init finishes loading even if recurring generation throws',
+    test('init finishes loading even if loading expected items throws',
         () async {
       final provider = buildWith(_ThrowingRecurringRepository());
 
@@ -117,9 +153,10 @@ void main() {
 
       expect(provider.loading, isFalse);
       expect(provider.budget?.income, 1000);
+      expect(provider.expectedItems, isEmpty);
     });
 
-    test('init does not wait for recurring generation', () async {
+    test('init does not wait for expected items', () async {
       final provider = buildWith(_NeverRecurringRepository());
 
       await provider.init().timeout(const Duration(seconds: 1));

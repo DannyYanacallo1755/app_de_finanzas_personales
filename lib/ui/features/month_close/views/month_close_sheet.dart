@@ -150,7 +150,7 @@ class MonthCloseSheet extends StatelessWidget {
                         if (vm.upcomingRecurring.isNotEmpty) ...[
                           const SizedBox(height: 24),
                           _SectionLabel(
-                            'GASTOS FIJOS DE ${nextName.toUpperCase()}',
+                            'GASTOS ESPERADOS DE ${nextName.toUpperCase()}',
                           ),
                           const SizedBox(height: 8),
                           for (final item in vm.upcomingRecurring)

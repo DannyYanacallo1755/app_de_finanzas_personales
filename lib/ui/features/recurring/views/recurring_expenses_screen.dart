@@ -272,6 +272,7 @@ class _RecurringFormState extends State<_RecurringForm> {
       description: _description.text.trim(),
       dayOfMonth: _day,
       paymentMethod: _method,
+      onDate: widget.initial?.onDate,
     ));
   }
 

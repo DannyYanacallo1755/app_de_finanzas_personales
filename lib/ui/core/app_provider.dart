@@ -8,9 +8,8 @@ import 'package:contador/domain/models/month_key.dart';
 import 'package:contador/domain/models/month_summary.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
 import 'package:contador/domain/models/payment_method.dart';
-import 'package:contador/domain/models/recurring_expense.dart';
+import 'package:contador/domain/use_cases/expected_expense_service.dart';
 import 'package:contador/domain/use_cases/month_closing_service.dart';
-import 'package:contador/domain/use_cases/recurring_expense_generator.dart';
 import 'package:flutter/foundation.dart';
 
 class AppProvider extends ChangeNotifier {
@@ -18,12 +17,12 @@ class AppProvider extends ChangeNotifier {
     required BudgetRepository budgets,
     required ExpenseRepository expenses,
     required MonthClosingService closing,
-    RecurringExpenseGenerator? recurring,
+    ExpectedExpenseService? expected,
     DateTime Function()? clock,
   })  : _budgets = budgets,
         _expensesRepo = expenses,
         _closing = closing,
-        _recurring = recurring,
+        _expected = expected,
         _clock = clock ?? DateTime.now {
     final now = _clock();
     _selectedMonth = DateTime(now.year, now.month);
@@ -32,7 +31,7 @@ class AppProvider extends ChangeNotifier {
   final BudgetRepository _budgets;
   final ExpenseRepository _expensesRepo;
   final MonthClosingService _closing;
-  final RecurringExpenseGenerator? _recurring;
+  final ExpectedExpenseService? _expected;
   final DateTime Function() _clock;
 
   late DateTime _selectedMonth;
@@ -42,7 +41,7 @@ class AppProvider extends ChangeNotifier {
   StreamSubscription<List<Expense>>? _expensesSub;
   int _loadGeneration = 0;
   String? _pendingCloseMonthKey;
-  List<RecurringExpense> _pendingRecurring = const [];
+  List<ExpectedItem> _expectedItems = const [];
   bool _disposed = false;
 
   DateTime get selectedMonth => _selectedMonth;
@@ -86,12 +85,17 @@ class AppProvider extends ChangeNotifier {
       (method == PaymentMethod.cash ? incomeCash : incomeBank) -
       spentByMethod(method);
 
-  /// Gastos fijos del mes actual que aún no llegaron a su día.
-  List<RecurringExpense> get pendingRecurring =>
-      isCurrentMonth ? _pendingRecurring : const [];
+  /// Gastos esperados del mes actual sin confirmar ni omitir (vencidos y
+  /// futuros), ordenados por fecha.
+  List<ExpectedItem> get expectedItems =>
+      isCurrentMonth ? _expectedItems : const [];
 
-  double get pendingRecurringTotal =>
-      pendingRecurring.fold(0.0, (sum, item) => sum + item.amount);
+  /// Gastos esperados cuyo día ya llegó: esperan confirmación.
+  List<ExpectedItem> get dueExpected =>
+      expectedItems.where((entry) => entry.isDue).toList();
+
+  double get expectedPendingTotal =>
+      expectedItems.fold(0.0, (sum, entry) => sum + entry.item.amount);
 
   // ─── Income ───────────────────────────────────────────────────────────────
 
@@ -185,39 +189,42 @@ class AppProvider extends ChangeNotifier {
   Future<void> init() async {
     await _loadMonth();
     await refreshPendingClose();
-    // Los gastos fijos se registran en segundo plano: la app no espera a la
-    // red para mostrarse.
-    unawaited(_syncRecurringInBackground());
+    // Los gastos esperados se cargan en segundo plano: la app no espera a la
+    // red para mostrarse. Solo se listan; nada se registra solo.
+    unawaited(refreshRecurring());
   }
 
-  Future<void> _syncRecurringInBackground() async {
-    try {
-      await _syncRecurring();
-    } catch (e) {
-      debugPrint('No se pudieron registrar los gastos fijos: $e');
+  /// Recarga los gastos esperados del mes actual.
+  Future<void> refreshRecurring() async {
+    final service = _expected;
+    if (service != null) {
+      try {
+        final now = _clock();
+        _expectedItems = await service.pendingFor(MonthKey.of(now), now);
+      } catch (e) {
+        debugPrint('No se pudieron cargar los gastos esperados: $e');
+      }
     }
     // Puede terminar después de cerrar la app.
     if (!_disposed) notifyListeners();
   }
 
-  /// Registra los gastos fijos que ya tocan y actualiza los pendientes.
-  Future<void> refreshRecurring() async {
-    try {
-      await _syncRecurring();
-    } catch (e) {
-      debugPrint('No se pudieron registrar los gastos fijos: $e');
-    }
-    await _reloadBudget();
+  /// Registra [entry] en el mes actual con el monto real [amount].
+  Future<void> confirmExpected(ExpectedItem entry, double amount) async {
+    final service = _expected;
+    if (service == null) return;
+    final key = MonthKey.of(_clock());
+    await service.confirm(entry.item, key, amount: amount);
+    await _afterMonthChanged(key);
+    await refreshRecurring();
   }
 
-  Future<void> _syncRecurring() async {
-    final generator = _recurring;
-    if (generator == null) return;
-    final now = _clock();
-    final key = MonthKey.of(now);
-    final created = await generator.generateDue(key, now);
-    if (created.isNotEmpty) await _closing.propagateFrom(key);
-    _pendingRecurring = await generator.pending(key);
+  /// Omite [entry] este mes sin registrar gasto.
+  Future<void> skipExpected(ExpectedItem entry) async {
+    final service = _expected;
+    if (service == null) return;
+    await service.skip(entry.item, MonthKey.of(_clock()));
+    await refreshRecurring();
   }
 
   Future<void> refreshPendingClose() async {

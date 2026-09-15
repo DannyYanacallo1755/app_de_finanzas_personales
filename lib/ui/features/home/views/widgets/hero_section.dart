@@ -134,10 +134,10 @@ class _HeroSection extends StatelessWidget {
                     amount: -spent,
                     color: AppTheme.danger,
                   ),
-                if (provider.pendingRecurringTotal > 0)
+                if (provider.expectedPendingTotal > 0)
                   _HeroFigure(
-                    label: 'fijos por venir',
-                    amount: -provider.pendingRecurringTotal,
+                    label: 'esperados por pagar',
+                    amount: -provider.expectedPendingTotal,
                     color: AppTheme.warning,
                   ),
               ],

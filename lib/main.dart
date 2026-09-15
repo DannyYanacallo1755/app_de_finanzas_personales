@@ -6,8 +6,8 @@ import 'package:contador/data/repositories/firestore_expense_repository.dart';
 import 'package:contador/data/repositories/firestore_recurring_expense_repository.dart';
 import 'package:contador/data/repositories/recurring_expense_repository.dart';
 import 'package:contador/data/services/firestore_service.dart';
+import 'package:contador/domain/use_cases/expected_expense_service.dart';
 import 'package:contador/domain/use_cases/month_closing_service.dart';
-import 'package:contador/domain/use_cases/recurring_expense_generator.dart';
 import 'package:contador/ui/core/app_provider.dart';
 import 'package:contador/ui/core/theme/app_theme.dart';
 import 'package:contador/ui/features/home/views/home_screen.dart';
@@ -55,7 +55,7 @@ class MyApp extends StatelessWidget {
             budgets: budgets,
             expenses: expenses,
             closing: MonthClosingService(budgets: budgets, expenses: expenses),
-            recurring: RecurringExpenseGenerator(
+            expected: ExpectedExpenseService(
                 recurring: recurring, expenses: expenses),
           )..init(),
         ),
