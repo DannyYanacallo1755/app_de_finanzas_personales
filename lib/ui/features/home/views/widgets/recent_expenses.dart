@@ -39,7 +39,7 @@ class _RecentExpenses extends StatelessWidget {
                     MaterialPageRoute(
                         builder: (_) => AddExpenseScreen(existing: e)),
                   ),
-                  onDelete: () => provider.deleteExpense(e.id),
+                  onDelete: () => provider.deleteExpense(e),
                 ))
             .toList(),
       ),

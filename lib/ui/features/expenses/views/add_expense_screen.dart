@@ -107,6 +107,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
 
     if (widget.existing != null) {
       await provider.updateExpense(
+        widget.existing!,
         widget.existing!.copyWith(
           amount: amount,
           categoryId: _selectedCategoryId,
@@ -198,7 +199,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
               onPressed: () async {
                 final confirm = await showDialog<bool>(
                   context: context,
-                  builder: (_) => AlertDialog(
+                  builder: (dialogContext) => AlertDialog(
                     backgroundColor: AppTheme.cardBg,
                     title: const Text('Eliminar gasto',
                         style: TextStyle(color: AppTheme.textPrimary)),
@@ -207,23 +208,22 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
                         style: TextStyle(color: AppTheme.textSecondary)),
                     actions: [
                       TextButton(
-                          onPressed: () => Navigator.pop(context, false),
+                          onPressed: () => Navigator.pop(dialogContext, false),
                           child: const Text('Cancelar',
                               style:
                                   TextStyle(color: AppTheme.textSecondary))),
                       TextButton(
-                          onPressed: () => Navigator.pop(context, true),
+                          onPressed: () => Navigator.pop(dialogContext, true),
                           child: const Text('Eliminar',
                               style: TextStyle(color: AppTheme.danger))),
                     ],
                   ),
                 );
-                if (confirm == true && mounted) {
-                  context
-                      .read<AppProvider>()
-                      .deleteExpense(widget.existing!.id);
-                  Navigator.pop(context);
-                }
+                if (confirm != true || !context.mounted) return;
+                final provider = context.read<AppProvider>();
+                final navigator = Navigator.of(context);
+                await provider.deleteExpense(widget.existing!);
+                navigator.pop();
               },
             ),
         ],

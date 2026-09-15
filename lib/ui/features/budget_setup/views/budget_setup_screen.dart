@@ -142,7 +142,7 @@ class _BudgetSetupScreenState extends State<BudgetSetupScreen>
         .map((r) => AdditionalIncome(id: r.id, label: r.label.text.trim(), amount: _parse(r.amount)))
         .toList();
     final provider = context.read<AppProvider>();
-    await provider.saveBudget(MonthlyBudget(
+    await provider.saveBudgetConfig(MonthlyBudget(
       monthKey: provider.monthKey,
       income: _parse(_incomeController),
       incomeCash: _splitIncome ? _parse(_incomeCashController) : 0,

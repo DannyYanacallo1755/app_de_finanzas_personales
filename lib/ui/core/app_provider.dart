@@ -1,54 +1,88 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+
+import 'package:contador/data/repositories/budget_repository.dart';
+import 'package:contador/data/repositories/expense_repository.dart';
 import 'package:contador/domain/models/additional_income.dart';
 import 'package:contador/domain/models/expense.dart';
+import 'package:contador/domain/models/month_key.dart';
+import 'package:contador/domain/models/month_summary.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
-import 'package:contador/data/services/firestore_service.dart';
+import 'package:contador/domain/use_cases/month_closing_service.dart';
+import 'package:flutter/foundation.dart';
 
 class AppProvider extends ChangeNotifier {
-  final FirestoreService _service = FirestoreService();
+  AppProvider({
+    required BudgetRepository budgets,
+    required ExpenseRepository expenses,
+    required MonthClosingService closing,
+    DateTime Function()? clock,
+  })  : _budgets = budgets,
+        _expensesRepo = expenses,
+        _closing = closing,
+        _clock = clock ?? DateTime.now {
+    final now = _clock();
+    _selectedMonth = DateTime(now.year, now.month);
+  }
 
-  DateTime _selectedMonth = DateTime.now();
+  final BudgetRepository _budgets;
+  final ExpenseRepository _expensesRepo;
+  final MonthClosingService _closing;
+  final DateTime Function() _clock;
+
+  late DateTime _selectedMonth;
   MonthlyBudget? _budget;
   List<Expense> _expenses = [];
   bool _loading = true;
   StreamSubscription<List<Expense>>? _expensesSub;
+  int _loadGeneration = 0;
+  String? _pendingCloseMonthKey;
 
   DateTime get selectedMonth => _selectedMonth;
   MonthlyBudget? get budget => _budget;
   List<Expense> get expenses => _expenses;
   bool get loading => _loading;
 
-  String get monthKey =>
-      '${_selectedMonth.year}-${_selectedMonth.month.toString().padLeft(2, '0')}';
+  String get monthKey => MonthKey.of(_selectedMonth);
+
+  /// Mes anterior más antiguo que sigue sin cerrar, o `null`.
+  String? get pendingCloseMonthKey => _pendingCloseMonthKey;
+
+  bool get isCurrentMonth => monthKey == MonthKey.of(_clock());
+
+  bool get isSelectedMonthClosed => _budget?.closed ?? false;
+
+  /// Quincena en curso (1 o 2). Solo existe cuando se ve el mes actual.
+  int? get activeFortnight {
+    if (!isCurrentMonth) return null;
+    return _clock().day <= 15 ? 1 : 2;
+  }
+
+  // ─── Saldo ────────────────────────────────────────────────────────────────
+
+  MonthSummary get summary => MonthSummary.from(
+      monthKey: monthKey, budget: _budget, expenses: _expenses);
+
+  double get carryOver => _budget?.carryOver ?? 0.0;
+
+  /// Saldo anterior + ingresos del mes.
+  double get available => summary.available;
+
+  /// Saldo anterior + ingresos − gastado. Es lo que pasa al mes siguiente.
+  double get balance => summary.balance;
 
   // ─── Income ───────────────────────────────────────────────────────────────
 
   double get income => _budget?.income ?? 0.0;
   double get incomeCash => _budget?.incomeCash ?? 0.0;
   double get incomeBank => _budget?.incomeBank ?? 0.0;
-  bool get splitIncome {
-    try {
-      return _budget?.splitIncome ?? false;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool get splitIncome => _budget?.splitIncome ?? false;
 
-  List<AdditionalIncome> get additionalIncomes {
-    try {
-      return _budget?.additionalIncomes ?? [];
-    } catch (_) {
-      return [];
-    }
-  }
+  List<AdditionalIncome> get additionalIncomes =>
+      _budget?.additionalIncomes ?? [];
 
   double get totalAdditionalIncome =>
       additionalIncomes.fold(0.0, (s, e) => s + e.amount);
   double get totalIncome => income + totalAdditionalIncome;
-
-  /// Dinero libre después de gastos vs ingreso
-  double get incomeRemaining => totalIncome - totalSpent;
 
   // ─── Totals ──────────────────────────────────────────────────────────────
 
@@ -100,13 +134,7 @@ class AppProvider extends ChangeNotifier {
 
   // ─── Quincenas ───────────────────────────────────────────────────────────
 
-  bool get splitByFortnight {
-    try {
-      return _budget?.splitByFortnight ?? false;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool get splitByFortnight => _budget?.splitByFortnight ?? false;
 
   double fortnightSpent(int f) => _expenses
       .where((e) => f == 1 ? e.date.day <= 15 : e.date.day > 15)
@@ -118,13 +146,8 @@ class AppProvider extends ChangeNotifier {
           (f == 1 ? e.date.day <= 15 : e.date.day > 15))
       .fold(0.0, (s, e) => s + e.amount);
 
-  double fortnightBudget(int f) {
-    try {
-      return _budget?.fortnightBudgets[f.toString()] ?? 0.0;
-    } catch (_) {
-      return 0.0;
-    }
-  }
+  double fortnightBudget(int f) =>
+      _budget?.fortnightBudgets[f.toString()] ?? 0.0;
 
   double fortnightRemaining(int f) => fortnightBudget(f) - fortnightSpent(f);
 
@@ -138,48 +161,109 @@ class AppProvider extends ChangeNotifier {
 
   Future<void> init() async {
     await _loadMonth();
+    await refreshPendingClose();
+  }
+
+  Future<void> refreshPendingClose() async {
+    _pendingCloseMonthKey =
+        await _closing.oldestUnclosedMonthBefore(MonthKey.of(_clock()));
+    notifyListeners();
   }
 
   Future<void> _loadMonth() async {
+    // Cada carga tiene un número; si mientras tanto empezó otra (cambio
+    // rápido de mes), el resultado de la anterior se descarta.
+    final generation = ++_loadGeneration;
+    final key = monthKey;
     _loading = true;
-    notifyListeners();
-
-    _budget = await _service.getBudget(monthKey);
-    _loading = false;
-    notifyListeners();
-
+    _budget = null;
+    _expenses = [];
     await _expensesSub?.cancel();
-    _expensesSub = _service.expensesStream(monthKey).listen((list) {
-      _expenses = list;
-      notifyListeners();
-    });
+    _expensesSub = null;
+    notifyListeners();
+
+    final budget = await _budgets.getBudget(key);
+    if (generation != _loadGeneration) return;
+    _budget = budget;
+    _expensesSub = _expensesRepo.watchMonth(key).listen(
+      (list) {
+        _expenses = list;
+        _loading = false;
+        notifyListeners();
+      },
+      onError: (Object _) {
+        _loading = false;
+        notifyListeners();
+      },
+    );
   }
 
   Future<void> changeMonth(DateTime month) async {
-    _selectedMonth = month;
+    _selectedMonth = DateTime(month.year, month.month);
     await _loadMonth();
   }
 
   // ─── Budget ───────────────────────────────────────────────────────────────
 
-  Future<void> saveBudget(MonthlyBudget budget) async {
-    await _service.saveBudget(budget);
-    _budget = budget;
-    notifyListeners();
+  /// Guarda la configuración editada conservando el saldo arrastrado y el
+  /// estado de cierre del mes.
+  Future<void> saveBudgetConfig(MonthlyBudget config) async {
+    final key = config.monthKey;
+    final stored = await _budgets.getBudget(key) ??
+        MonthlyBudget(monthKey: key, totalBudget: 0);
+    await _budgets.saveBudget(stored.withConfigFrom(config));
+    await _afterMonthChanged(key);
+  }
+
+  Future<void> addAdditionalIncome(String key, AdditionalIncome income) async {
+    final stored = await _budgets.getBudget(key) ??
+        MonthlyBudget(monthKey: key, totalBudget: 0);
+    await _budgets.saveBudget(stored.copyWith(
+        additionalIncomes: [...stored.additionalIncomes, income]));
+    await _afterMonthChanged(key);
+  }
+
+  Future<void> closeMonth(String key, {required bool copyConfig}) async {
+    await _closing.closeMonth(key, copyConfig: copyConfig);
+    await _reloadBudget();
+    await refreshPendingClose();
   }
 
   // ─── Expenses ────────────────────────────────────────────────────────────
 
   Future<void> addExpense(Expense expense) async {
-    await _service.addExpense(expense);
+    await _expensesRepo.add(expense);
+    await _afterMonthChanged(MonthKey.of(expense.date));
   }
 
-  Future<void> updateExpense(Expense expense) async {
-    await _service.updateExpense(expense);
+  Future<void> updateExpense(Expense previous, Expense updated) async {
+    await _expensesRepo.update(updated);
+    final keys = {MonthKey.of(previous.date), MonthKey.of(updated.date)}
+        .toList()
+      ..sort();
+    for (final key in keys) {
+      await _afterMonthChanged(key);
+    }
   }
 
-  Future<void> deleteExpense(String id) async {
-    await _service.deleteExpense(id);
+  Future<void> deleteExpense(Expense expense) async {
+    await _expensesRepo.delete(expense.id);
+    await _afterMonthChanged(MonthKey.of(expense.date));
+  }
+
+  /// Tras cambiar datos de [key]: recalcula saldos de meses cerrados y
+  /// refresca el presupuesto visible (su saldo arrastrado pudo cambiar).
+  Future<void> _afterMonthChanged(String key) async {
+    await _closing.propagateFrom(key);
+    await _reloadBudget();
+  }
+
+  Future<void> _reloadBudget() async {
+    final generation = _loadGeneration;
+    final budget = await _budgets.getBudget(monthKey);
+    if (generation != _loadGeneration) return;
+    _budget = budget;
+    notifyListeners();
   }
 
   @override

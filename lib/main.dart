@@ -1,27 +1,52 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:contador/data/repositories/budget_repository.dart';
+import 'package:contador/data/repositories/expense_repository.dart';
+import 'package:contador/data/repositories/firestore_budget_repository.dart';
+import 'package:contador/data/repositories/firestore_expense_repository.dart';
+import 'package:contador/data/services/firestore_service.dart';
+import 'package:contador/domain/use_cases/month_closing_service.dart';
+import 'package:contador/ui/core/app_provider.dart';
+import 'package:contador/ui/core/theme/app_theme.dart';
+import 'package:contador/ui/features/home/views/home_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
+
 import 'firebase_options.dart';
-import 'package:contador/ui/core/app_provider.dart';
-import 'package:contador/ui/features/home/views/home_screen.dart';
-import 'package:contador/ui/core/theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  runApp(const MyApp());
+  final service = FirestoreService(FirebaseFirestore.instance);
+  runApp(MyApp(
+    budgets: FirestoreBudgetRepository(service),
+    expenses: FirestoreExpenseRepository(service),
+  ));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, required this.budgets, required this.expenses});
+
+  final BudgetRepository budgets;
+  final ExpenseRepository expenses;
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => AppProvider()..init(),
+    return MultiProvider(
+      providers: [
+        Provider<BudgetRepository>.value(value: budgets),
+        Provider<ExpenseRepository>.value(value: expenses),
+        ChangeNotifierProvider(
+          create: (_) => AppProvider(
+            budgets: budgets,
+            expenses: expenses,
+            closing: MonthClosingService(budgets: budgets, expenses: expenses),
+          )..init(),
+        ),
+      ],
       child: MaterialApp(
         title: 'Mis Bolsillos',
         debugShowCheckedModeBanner: false,

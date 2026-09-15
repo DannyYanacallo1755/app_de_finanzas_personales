@@ -1,0 +1,153 @@
+import 'dart:async';
+
+import 'package:contador/domain/models/additional_income.dart';
+import 'package:contador/domain/models/expense.dart';
+import 'package:contador/domain/models/monthly_budget.dart';
+import 'package:contador/domain/use_cases/month_closing_service.dart';
+import 'package:contador/ui/core/app_provider.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../fakes/in_memory_repositories.dart';
+
+/// Permite retrasar la lectura de un mes para simular una red lenta.
+class _GatedBudgetRepository extends InMemoryBudgetRepository {
+  final Map<String, Completer<void>> gates = {};
+
+  @override
+  Future<MonthlyBudget?> getBudget(String monthKey) async {
+    await gates[monthKey]?.future;
+    return super.getBudget(monthKey);
+  }
+}
+
+Expense _expense(double amount, DateTime date) => Expense(
+      id: '',
+      amount: amount,
+      categoryId: 'food',
+      description: '',
+      date: date,
+    );
+
+void main() {
+  late _GatedBudgetRepository budgets;
+  late InMemoryExpenseRepository expenses;
+  late AppProvider app;
+
+  setUp(() {
+    budgets = _GatedBudgetRepository();
+    expenses = InMemoryExpenseRepository();
+    DateTime clock() => DateTime(2026, 9, 10);
+    app = AppProvider(
+      budgets: budgets,
+      expenses: expenses,
+      closing: MonthClosingService(
+          budgets: budgets, expenses: expenses, clock: clock),
+      clock: clock,
+    );
+  });
+
+  tearDown(() => app.dispose());
+
+  Future<void> start() async {
+    await app.init();
+    await pumpEventQueue();
+  }
+
+  test('balance includes the carry over of the month', () async {
+    budgets.budgets['2026-09'] = MonthlyBudget(
+        monthKey: '2026-09', income: 1000, totalBudget: 0, carryOver: 450);
+    await expenses.add(_expense(200, DateTime(2026, 9, 3)));
+
+    await start();
+
+    expect(app.loading, isFalse);
+    expect(app.carryOver, 450);
+    expect(app.available, 1450);
+    expect(app.balance, 1250);
+  });
+
+  test('switching months quickly keeps the last selected month', () async {
+    budgets.budgets['2026-08'] =
+        MonthlyBudget(monthKey: '2026-08', totalBudget: 800);
+    budgets.budgets['2026-07'] =
+        MonthlyBudget(monthKey: '2026-07', totalBudget: 700);
+    await start();
+
+    budgets.gates['2026-08'] = Completer<void>();
+    final slow = app.changeMonth(DateTime(2026, 8));
+    await app.changeMonth(DateTime(2026, 7));
+    budgets.gates['2026-08']!.complete();
+    await slow;
+    await pumpEventQueue();
+
+    expect(app.monthKey, '2026-07');
+    expect(app.budget?.totalBudget, 700);
+  });
+
+  test('activeFortnight only exists for the current month', () async {
+    await start();
+    expect(app.activeFortnight, 1);
+
+    await app.changeMonth(DateTime(2026, 8));
+
+    expect(app.activeFortnight, isNull);
+  });
+
+  test('detects and closes the pending previous month', () async {
+    budgets.budgets['2026-08'] =
+        MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 0);
+    await expenses.add(_expense(600, DateTime(2026, 8, 20)));
+    await start();
+    expect(app.pendingCloseMonthKey, '2026-08');
+
+    await app.closeMonth('2026-08', copyConfig: true);
+
+    expect(app.pendingCloseMonthKey, isNull);
+    expect(app.carryOver, 400);
+    expect(app.income, 1000);
+  });
+
+  test('editing an expense of a closed month updates the carry over',
+      () async {
+    budgets.budgets['2026-08'] =
+        MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 0);
+    await expenses.add(_expense(600, DateTime(2026, 8, 20)));
+    await start();
+    await app.closeMonth('2026-08', copyConfig: true);
+
+    final august = expenses.all.single;
+    await app.updateExpense(august, august.copyWith(amount: 700));
+
+    expect(app.carryOver, 300);
+  });
+
+  test('adding an extra income to a closed month raises the carry over',
+      () async {
+    budgets.budgets['2026-08'] =
+        MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 0);
+    await start();
+    await app.closeMonth('2026-08', copyConfig: false);
+
+    await app.addAdditionalIncome(
+        '2026-08', AdditionalIncome(label: 'Reembolso', amount: 25));
+
+    expect(app.carryOver, 1025);
+  });
+
+  test('saving the budget config keeps the carry over', () async {
+    budgets.budgets['2026-09'] = MonthlyBudget(
+      monthKey: '2026-09',
+      income: 1000,
+      totalBudget: 800,
+      carryOver: 450,
+      carryOverFrom: '2026-08',
+    );
+    await start();
+
+    await app.saveBudgetConfig(
+        MonthlyBudget(monthKey: '2026-09', income: 2000, totalBudget: 900));
+
+    expect(app.budget?.income, 2000);
+    expect(app.carryOver, 450);
+  });
+}

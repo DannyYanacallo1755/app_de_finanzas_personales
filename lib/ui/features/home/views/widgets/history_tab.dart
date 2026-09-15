@@ -10,7 +10,7 @@ class _HistoryTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.watch<AppProvider>();
 
-    final Map<String, List<dynamic>> grouped = {};
+    final Map<String, List<Expense>> grouped = {};
     for (final e in p.expenses) {
       grouped.putIfAbsent(AppTheme.formatDate(e.date), () => []).add(e);
     }
@@ -66,7 +66,7 @@ class _HistoryTab extends StatelessWidget {
                 final entries = grouped.entries.toList();
                 final entry = entries[i];
                 final dayTotal = entry.value
-                    .fold(0.0, (s, e) => s + (e.amount as double));
+                    .fold(0.0, (s, e) => s + e.amount);
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,7 +101,7 @@ class _HistoryTab extends StatelessWidget {
                                         builder: (_) =>
                                             AddExpenseScreen(existing: e)),
                                   ),
-                                  onDelete: () => p.deleteExpense(e.id),
+                                  onDelete: () => p.deleteExpense(e),
                                 ))
                             .toList(),
                       ),
