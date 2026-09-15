@@ -57,6 +57,7 @@ class _HeroSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _MonthStatusBanner(provider: provider),
           // ── Etiqueta superior ──────────────────────────────────────────
           Text(
             'SALDO DISPONIBLE',

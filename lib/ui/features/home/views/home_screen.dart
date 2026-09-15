@@ -8,6 +8,7 @@ import 'package:contador/ui/core/theme/app_theme.dart';
 import 'package:contador/ui/core/widgets/expense_tile.dart';
 import 'package:contador/ui/features/expenses/views/add_expense_screen.dart';
 import 'package:contador/ui/features/budget_setup/views/budget_setup_screen.dart';
+import 'package:contador/ui/features/month_close/views/month_close_sheet.dart';
 
 part 'widgets/app_drawer.dart';
 part 'widgets/category_bar_chart.dart';
@@ -17,6 +18,7 @@ part 'widgets/day_detail_sheet.dart';
 part 'widgets/hero_section.dart';
 part 'widgets/history_tab.dart';
 part 'widgets/month_picker.dart';
+part 'widgets/month_status_banner.dart';
 part 'widgets/recent_expenses.dart';
 part 'widgets/spending_breakdown.dart';
 
@@ -30,6 +32,40 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tabIndex = 0;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+  late final AppProvider _app;
+  bool _closePromptOpen = false;
+  final Set<String> _postponedCloses = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _app = context.read<AppProvider>();
+    _app.addListener(_maybePromptMonthClose);
+    _maybePromptMonthClose();
+  }
+
+  @override
+  void dispose() {
+    _app.removeListener(_maybePromptMonthClose);
+    super.dispose();
+  }
+
+  /// Abre el resumen de cierre si hay un mes anterior sin cerrar. Si el
+  /// usuario elige "Más tarde", no se vuelve a abrir en esta sesión.
+  void _maybePromptMonthClose() {
+    final key = _app.pendingCloseMonthKey;
+    if (key == null || _closePromptOpen || _postponedCloses.contains(key)) {
+      return;
+    }
+    _closePromptOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final closed = await MonthCloseSheet.show(context, key);
+      _closePromptOpen = false;
+      if (closed != true) _postponedCloses.add(key);
+      if (mounted) _maybePromptMonthClose();
+    });
+  }
 
   void _goToHistory() => setState(() => _tabIndex = 1);
   void _goToHome() => setState(() => _tabIndex = 0);
@@ -43,6 +79,10 @@ class _HomeScreenState extends State<HomeScreen> {
       drawerEnableOpenDragGesture: false,
       endDrawerEnableOpenDragGesture: true,
       endDrawer: _AppDrawer(
+        onCloseMonth: () {
+          Navigator.pop(context);
+          MonthCloseSheet.show(context, _app.monthKey);
+        },
         onHistory: () {
           Navigator.pop(context);
           _goToHistory();

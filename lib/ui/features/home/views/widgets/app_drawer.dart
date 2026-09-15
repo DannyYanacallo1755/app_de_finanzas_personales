@@ -4,9 +4,14 @@ part of '../home_screen.dart';
 
 class _AppDrawer extends StatelessWidget {
   final VoidCallback onHistory;
+  final VoidCallback onCloseMonth;
   final void Function(BuildContext ctx) onSettings;
 
-  const _AppDrawer({required this.onHistory, required this.onSettings});
+  const _AppDrawer({
+    required this.onHistory,
+    required this.onCloseMonth,
+    required this.onSettings,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +62,13 @@ class _AppDrawer extends StatelessWidget {
               onTap: onHistory,
             ),
             _DrawerItem(
+              icon: p.isSelectedMonthClosed
+                  ? Icons.receipt_long_rounded
+                  : Icons.event_available_rounded,
+              label: p.isSelectedMonthClosed ? 'Resumen del mes' : 'Cerrar mes',
+              onTap: onCloseMonth,
+            ),
+            _DrawerItem(
               icon: Icons.tune_rounded,
               label: 'Configuración',
               onTap: () => onSettings(context),
@@ -65,7 +77,7 @@ class _AppDrawer extends StatelessWidget {
             const Spacer(),
 
             // ── Footer: resumen rápido ────────────────────────────────────
-            if (p.totalIncome > 0)
+            if (p.available != 0 || p.totalSpent > 0)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                 child: Container(
@@ -91,6 +103,10 @@ class _AppDrawer extends StatelessWidget {
                       _DrawerStat('Gastado',
                           AppTheme.formatCurrency(p.totalSpent),
                           AppTheme.danger),
+                      const SizedBox(height: 6),
+                      _DrawerStat('Saldo',
+                          AppTheme.formatCurrency(p.balance),
+                          p.balance < 0 ? AppTheme.danger : AppTheme.income),
                       if (p.totalBudget > 0) ...[
                         const SizedBox(height: 6),
                         _DrawerStat(
