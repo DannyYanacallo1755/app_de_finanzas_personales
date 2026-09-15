@@ -37,7 +37,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _tabIndex = 0;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   late final AppProvider _app;
@@ -49,13 +49,21 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _app = context.read<AppProvider>();
     _app.addListener(_maybePromptMonthClose);
+    WidgetsBinding.instance.addObserver(this);
     _maybePromptMonthClose();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _app.removeListener(_maybePromptMonthClose);
     super.dispose();
+  }
+
+  /// Al volver a la app (quizá otro día o mes) se recargan los esperados.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _app.refreshRecurring();
   }
 
   /// Abre el resumen de cierre si hay un mes anterior sin cerrar. Si el

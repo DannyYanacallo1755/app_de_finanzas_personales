@@ -98,7 +98,7 @@ class ExpenseTile extends StatelessWidget {
                         AppTheme.formatDate(expense.date),
                         if (expense.paymentMethod != null)
                           expense.paymentMethod!.label,
-                        if (expense.recurringId != null) 'Fijo',
+                        if (expense.recurringId != null) 'Esperado',
                       ].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

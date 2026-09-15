@@ -52,7 +52,8 @@ class MonthCloseViewModel extends ChangeNotifier {
   String? get error => _error;
   bool get alreadyClosed => _budget?.closed ?? false;
 
-  /// Gastos fijos que se registrarán el mes siguiente.
+  /// Gastos esperados del mes siguiente aún sin registrar ni omitir. Nada se
+  /// registra solo: se confirmarán desde "Por pagar".
   List<RecurringExpense> get upcomingRecurring => _upcomingRecurring;
 
   /// Solo se pregunta qué configuración usar si el mes siguiente no existe.
@@ -73,13 +74,15 @@ class MonthCloseViewModel extends ChangeNotifier {
   Future<void> load() async {
     try {
       _nextMonthExists = await _budgets.getBudget(nextMonthKey) != null;
-      // Solo se anuncian si el mes siguiente es el actual o uno futuro: los
-      // de un mes ya pasado no se registrarán solos.
+      // Solo se anuncian si el mes siguiente es el actual o uno futuro, y
+      // sin los que ya se registraron u omitieron en ese mes.
       final showUpcoming =
           nextMonthKey.compareTo(MonthKey.of(_clock())) >= 0;
       _upcomingRecurring = showUpcoming
           ? (await _recurring.getAll())
-              .where((item) => item.appliesTo(nextMonthKey))
+              .where((item) =>
+                  item.appliesTo(nextMonthKey) &&
+                  !item.isGeneratedFor(nextMonthKey))
               .toList()
           : const [];
       await _reloadBudget();

@@ -74,15 +74,21 @@ class _HeroSection extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                available != 0 || spent > 0
-                    ? '${incomeIsNegative ? '-' : ''}${AppTheme.formatCurrency(incomeRemaining.abs())}'
-                    : '—',
-                style: TextStyle(
-                  color: incomeColor,
-                  fontSize: 46,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -2,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    available != 0 || spent > 0
+                        ? '${incomeIsNegative ? '-' : ''}${AppTheme.formatCurrency(incomeRemaining.abs())}'
+                        : '—',
+                    style: TextStyle(
+                      color: incomeColor,
+                      fontSize: 46,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -2,
+                    ),
+                  ),
                 ),
               ),
               if (additionalCount > 0) ...[

@@ -15,6 +15,20 @@ import 'package:provider/provider.dart';
 class RecurringExpensesScreen extends StatelessWidget {
   const RecurringExpensesScreen({super.key});
 
+  /// Fechas elegibles para un gasto único: desde el primer día del mes
+  /// anterior (lo que aún se lista como vencido) hasta dentro de dos años.
+  static ({DateTime first, DateTime last}) datePickerRange(DateTime today) => (
+        first: DateTime(today.year, today.month - 1, 1),
+        last: DateTime(today.year + 2, today.month, today.day),
+      );
+
+  /// [date] limitada a [first]..[last] (el selector falla fuera del rango).
+  static DateTime clampDate(DateTime date, DateTime first, DateTime last) {
+    if (date.isBefore(first)) return first;
+    if (date.isAfter(last)) return last;
+    return date;
+  }
+
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
@@ -39,7 +53,7 @@ class _RecurringExpensesView extends StatelessWidget {
     } catch (e) {
       debugPrint('No se pudo guardar el gasto esperado: $e');
       messenger.showSnackBar(const SnackBar(
-          content: Text('No se pudo registrar. Inténtalo de nuevo.')));
+          content: Text('No se pudo guardar. Inténtalo de nuevo.')));
     }
   }
 
@@ -311,12 +325,15 @@ class _RecurringFormState extends State<_RecurringForm> {
   }
 
   Future<void> _pickDate() async {
-    final today = _today;
+    final range = RecurringExpensesScreen.datePickerRange(_today);
+    // Una fecha guardada antigua se sigue mostrando en el campo; solo el
+    // selector arranca dentro del rango.
     final picked = await showDatePicker(
       context: context,
-      initialDate: _date,
-      firstDate: DateTime(today.year - 1, today.month, today.day),
-      lastDate: DateTime(today.year + 2, today.month, today.day),
+      initialDate:
+          RecurringExpensesScreen.clampDate(_date, range.first, range.last),
+      firstDate: range.first,
+      lastDate: range.last,
     );
     if (picked != null && mounted) setState(() => _date = picked);
   }

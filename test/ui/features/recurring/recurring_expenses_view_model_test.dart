@@ -1,5 +1,6 @@
 import 'package:contador/domain/models/payment_method.dart';
 import 'package:contador/domain/models/recurring_expense.dart';
+import 'package:contador/domain/use_cases/expected_expense_service.dart';
 import 'package:contador/ui/features/recurring/view_models/recurring_expenses_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -96,6 +97,108 @@ void main() {
     expect(saved.active, isFalse);
     expect(saved.startMonth, '2026-08');
     expect(saved.lastGeneratedMonth, '2026-08');
+  });
+
+  test('edit monthly confirmed this month to one-time makes it pending again',
+      () async {
+    repository.items['r1'] = const RecurringExpense(
+      id: 'r1',
+      amount: 500,
+      categoryId: 'home',
+      description: 'Arriendo',
+      dayOfMonth: 5,
+      startMonth: '2026-08',
+      lastGeneratedMonth: '2026-09',
+    );
+
+    await vm.edit(repository.items['r1']!, (
+      amount: 200,
+      categoryId: 'home',
+      description: 'Arriendo',
+      dayOfMonth: 20,
+      paymentMethod: null,
+      onDate: DateTime(2026, 9, 20),
+    ));
+
+    final saved = repository.items['r1']!;
+    expect(saved.startMonth, '2026-09');
+    expect(saved.lastGeneratedMonth, isNull);
+    final pending = await ExpectedExpenseService(
+            recurring: repository, expenses: InMemoryExpenseRepository())
+        .pendingFor('2026-09', DateTime(2026, 9, 15));
+    expect(pending.single.item.id, 'r1');
+    expect(pending.single.monthKey, '2026-09');
+  });
+
+  test('edit one-time to monthly starts in the current month', () async {
+    repository.items['r1'] = RecurringExpense(
+      id: 'r1',
+      amount: 120,
+      categoryId: 'health',
+      description: 'Dentista',
+      dayOfMonth: 12,
+      startMonth: '2026-11',
+      onDate: DateTime(2026, 11, 12),
+    );
+
+    await vm.edit(repository.items['r1']!, _rent);
+
+    final saved = repository.items['r1']!;
+    expect(saved.onDate, isNull);
+    expect(saved.startMonth, '2026-09');
+    expect(saved.lastGeneratedMonth, isNull);
+  });
+
+  test('edit one-time to another month resets its generation', () async {
+    repository.items['r1'] = RecurringExpense(
+      id: 'r1',
+      amount: 120,
+      categoryId: 'health',
+      description: 'Dentista',
+      dayOfMonth: 12,
+      startMonth: '2026-08',
+      lastGeneratedMonth: '2026-08',
+      onDate: DateTime(2026, 8, 12),
+    );
+
+    await vm.edit(repository.items['r1']!, (
+      amount: 120,
+      categoryId: 'health',
+      description: 'Dentista',
+      dayOfMonth: 20,
+      paymentMethod: null,
+      onDate: DateTime(2026, 9, 20),
+    ));
+
+    final saved = repository.items['r1']!;
+    expect(saved.startMonth, '2026-09');
+    expect(saved.lastGeneratedMonth, isNull);
+  });
+
+  test('edit one-time within the same month keeps its generation', () async {
+    repository.items['r1'] = RecurringExpense(
+      id: 'r1',
+      amount: 120,
+      categoryId: 'health',
+      description: 'Dentista',
+      dayOfMonth: 12,
+      startMonth: '2026-09',
+      lastGeneratedMonth: '2026-09',
+      onDate: DateTime(2026, 9, 12),
+    );
+
+    await vm.edit(repository.items['r1']!, (
+      amount: 130,
+      categoryId: 'health',
+      description: 'Dentista',
+      dayOfMonth: 14,
+      paymentMethod: null,
+      onDate: DateTime(2026, 9, 14),
+    ));
+
+    final saved = repository.items['r1']!;
+    expect(saved.startMonth, '2026-09');
+    expect(saved.lastGeneratedMonth, '2026-09');
   });
 
   test('monthlyTotal ignores paused items', () async {

@@ -47,22 +47,30 @@ class RecurringExpensesViewModel extends ChangeNotifier {
 
   /// Un gasto único empieza en el mes de su fecha. Uno mensual empieza este
   /// mes siempre: confirmar es manual, así que no puede duplicar un pago.
-  Future<void> create(RecurringDraft draft) {
-    final onDate = draft.onDate;
+  Future<void> create(RecurringDraft draft) =>
+      _save(RecurringExpense.fromDraft(draft, startMonth: _startMonthFor(draft)));
+
+  String _startMonthFor(RecurringDraft draft) =>
+      MonthKey.of(draft.onDate ?? _clock());
+
+  /// Si cambia el tipo de repetición o el mes de un gasto único, el gasto
+  /// empieza de nuevo como si se creara hoy: lo registrado antes (de otro
+  /// tipo u otro mes) no debe ocultarlo.
+  Future<void> edit(RecurringExpense item, RecurringDraft draft) {
+    final newDate = draft.onDate;
+    final oldDate = item.onDate;
+    final restarts = (newDate == null) != (oldDate == null) ||
+        (newDate != null &&
+            oldDate != null &&
+            MonthKey.of(newDate) != MonthKey.of(oldDate));
     return _save(RecurringExpense.fromDraft(
       draft,
-      startMonth: MonthKey.of(onDate ?? _clock()),
+      id: item.id,
+      active: item.active,
+      startMonth: restarts ? _startMonthFor(draft) : item.startMonth,
+      lastGeneratedMonth: restarts ? null : item.lastGeneratedMonth,
     ));
   }
-
-  Future<void> edit(RecurringExpense item, RecurringDraft draft) =>
-      _save(RecurringExpense.fromDraft(
-        draft,
-        id: item.id,
-        active: item.active,
-        startMonth: item.startMonth,
-        lastGeneratedMonth: item.lastGeneratedMonth,
-      ));
 
   Future<void> toggleActive(RecurringExpense item) =>
       _save(item.copyWith(active: !item.active));

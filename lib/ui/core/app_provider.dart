@@ -54,6 +54,9 @@ class AppProvider extends ChangeNotifier {
   /// Mes anterior más antiguo que sigue sin cerrar, o `null`.
   String? get pendingCloseMonthKey => _pendingCloseMonthKey;
 
+  /// Fecha y hora actuales según el reloj del provider.
+  DateTime get today => _clock();
+
   bool get isCurrentMonth => monthKey == MonthKey.of(_clock());
 
   bool get isSelectedMonthClosed => _budget?.closed ?? false;
@@ -85,8 +88,8 @@ class AppProvider extends ChangeNotifier {
       (method == PaymentMethod.cash ? incomeCash : incomeBank) -
       spentByMethod(method);
 
-  /// Gastos esperados del mes actual sin confirmar ni omitir (vencidos y
-  /// futuros), ordenados por fecha.
+  /// Gastos esperados del mes actual (y los del anterior aún sin pagar) sin
+  /// confirmar ni omitir, ordenados por fecha.
   List<ExpectedItem> get expectedItems =>
       isCurrentMonth ? _expectedItems : const [];
 
@@ -209,22 +212,40 @@ class AppProvider extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  /// Registra [entry] en el mes actual con el monto real [amount].
+  /// Registra [entry] en su mes con el monto real [amount]. Solo un fallo al
+  /// registrar llega a la UI; recalcular saldos después es best-effort.
   Future<void> confirmExpected(ExpectedItem entry, double amount) async {
     final service = _expected;
     if (service == null) return;
-    final key = MonthKey.of(_clock());
-    await service.confirm(entry.item, key, amount: amount);
-    await _afterMonthChanged(key);
-    await refreshRecurring();
+    await service.confirm(entry.item, entry.monthKey, amount: amount);
+    _removeExpected(entry);
+    try {
+      await _afterMonthChanged(entry.monthKey);
+    } catch (e) {
+      debugPrint('No se pudieron recalcular los saldos de '
+          '${entry.monthKey}: $e');
+    } finally {
+      await refreshRecurring();
+    }
   }
 
-  /// Omite [entry] este mes sin registrar gasto.
+  /// Omite [entry] en su mes sin registrar gasto. No cambia saldos, así que
+  /// no hace falta recalcularlos.
   Future<void> skipExpected(ExpectedItem entry) async {
     final service = _expected;
     if (service == null) return;
-    await service.skip(entry.item, MonthKey.of(_clock()));
+    await service.skip(entry.item, entry.monthKey);
+    _removeExpected(entry);
     await refreshRecurring();
+  }
+
+  /// Quita [entry] de la lista al instante, sin esperar a recargarla.
+  void _removeExpected(ExpectedItem entry) {
+    _expectedItems = [
+      for (final e in _expectedItems)
+        if (e.item.id != entry.item.id || e.monthKey != entry.monthKey) e,
+    ];
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> refreshPendingClose() async {

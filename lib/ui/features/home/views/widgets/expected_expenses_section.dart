@@ -2,8 +2,9 @@ part of '../home_screen.dart';
 
 // ─── Por pagar ────────────────────────────────────────────────────────────────
 
-/// Gastos esperados del mes actual que aún no se registran. Los vencidos se
-/// registran confirmando el monto real (o se omiten este mes).
+/// Gastos esperados del mes actual (y los del anterior sin pagar) que aún no
+/// se registran. Los vencidos se registran confirmando el monto real (o se
+/// omiten en su mes).
 class _ExpectedExpensesSection extends StatelessWidget {
   final AppProvider provider;
   const _ExpectedExpensesSection({required this.provider});
@@ -66,8 +67,11 @@ class _ExpectedExpensesSection extends StatelessWidget {
           const SizedBox(height: 12),
           for (final entry in sorted)
             _ExpectedTile(
-              key: ValueKey('expected-${entry.item.id}'),
+              // Un gasto mensual puede aparecer dos veces: vencido del mes
+              // anterior y del mes actual.
+              key: ValueKey('expected-${entry.item.id}-${entry.monthKey}'),
               entry: entry,
+              today: provider.today,
               onRegister: () => _register(context, entry),
             ),
         ],
@@ -78,18 +82,24 @@ class _ExpectedExpensesSection extends StatelessWidget {
 
 class _ExpectedTile extends StatelessWidget {
   final ExpectedItem entry;
+
+  /// Fecha actual según el provider (no el reloj del sistema).
+  final DateTime today;
   final VoidCallback onRegister;
-  const _ExpectedTile(
-      {super.key, required this.entry, required this.onRegister});
+  const _ExpectedTile({
+    super.key,
+    required this.entry,
+    required this.today,
+    required this.onRegister,
+  });
 
   @override
   Widget build(BuildContext context) {
     final item = entry.item;
     final category = Category.findById(item.categoryId);
-    final now = DateTime.now();
-    final isToday = entry.date.year == now.year &&
-        entry.date.month == now.month &&
-        entry.date.day == now.day;
+    final isToday = entry.date.year == today.year &&
+        entry.date.month == today.month &&
+        entry.date.day == today.day;
     final String status;
     final Color statusColor;
     if (!entry.isDue) {
@@ -154,7 +164,7 @@ class _ExpectedTile extends StatelessWidget {
                       fontWeight: FontWeight.w600)),
               if (entry.isDue)
                 TextButton(
-                  key: Key('expected-register-${item.id}'),
+                  key: Key('expected-register-${item.id}-${entry.monthKey}'),
                   onPressed: onRegister,
                   style: TextButton.styleFrom(
                       minimumSize: Size.zero,

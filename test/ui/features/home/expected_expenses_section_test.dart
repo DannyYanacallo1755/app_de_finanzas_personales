@@ -22,7 +22,8 @@ void main() {
   late InMemoryExpenseRepository expenses;
   late InMemoryRecurringExpenseRepository recurring;
 
-  Future<AppProvider> pumpHome(WidgetTester tester) async {
+  Future<AppProvider> pumpHome(WidgetTester tester,
+      {DateTime Function()? clock}) async {
     tester.view.physicalSize = const Size(1236, 2745);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -30,9 +31,11 @@ void main() {
     final app = AppProvider(
       budgets: budgets,
       expenses: expenses,
-      closing: MonthClosingService(budgets: budgets, expenses: expenses),
+      closing: MonthClosingService(
+          budgets: budgets, expenses: expenses, clock: clock),
       expected:
           ExpectedExpenseService(recurring: recurring, expenses: expenses),
+      clock: clock,
     );
     addTearDown(app.dispose);
     await app.init();
@@ -50,13 +53,15 @@ void main() {
     return app;
   }
 
+  late String key;
+
   setUp(() {
-    final key = MonthKey.of(DateTime.now());
+    key = MonthKey.of(DateTime.now());
     budgets = InMemoryBudgetRepository();
     expenses = InMemoryExpenseRepository();
     recurring = InMemoryRecurringExpenseRepository();
     budgets.budgets[key] =
-        MonthlyBudget(monthKey: key, income: 900, totalBudget: 0);
+        MonthlyBudget(monthKey: key, income: 1000, totalBudget: 0);
     recurring.items['luz'] = RecurringExpense(
       id: 'luz',
       amount: 25,
@@ -72,7 +77,7 @@ void main() {
     await pumpHome(tester);
 
     expect(find.text('Por pagar'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('expected-register-luz')));
+    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const Key('expected-amount')), '31.40');
@@ -86,7 +91,7 @@ void main() {
   testWidgets('skipping removes the item without registering', (tester) async {
     await pumpHome(tester);
 
-    await tester.tap(find.byKey(const Key('expected-register-luz')));
+    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Omitir este mes'));
     await tester.pumpAndSettle();
@@ -98,7 +103,7 @@ void main() {
   testWidgets('rejects a zero amount', (tester) async {
     await pumpHome(tester);
 
-    await tester.tap(find.byKey(const Key('expected-register-luz')));
+    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('expected-amount')), '0');
     await tester.tap(find.byKey(const Key('expected-confirm')));
@@ -113,5 +118,84 @@ void main() {
     await pumpHome(tester);
 
     expect(find.text('Por pagar'), findsNothing);
+  });
+
+  group('with a fixed clock', () {
+    DateTime clock() => DateTime(2026, 9, 10, 12);
+
+    setUp(() {
+      budgets.budgets['2026-09'] =
+          MonthlyBudget(monthKey: '2026-09', income: 1000, totalBudget: 0);
+    });
+
+    testWidgets('lists last month unpaid as overdue and registers it there',
+        (tester) async {
+      recurring.items['luz'] = const RecurringExpense(
+        id: 'luz',
+        amount: 25,
+        categoryId: 'services',
+        description: 'Luz',
+        dayOfMonth: 1,
+        startMonth: '2026-08',
+      );
+      await pumpHome(tester, clock: clock);
+
+      expect(find.textContaining('Vencido'), findsNWidgets(2));
+      await tester.tap(find.byKey(const Key('expected-register-luz-2026-08')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expected-amount')), '27');
+      await tester.tap(find.byKey(const Key('expected-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(expenses.all.single.id, 'rec_luz_2026-08');
+      expect(expenses.all.single.date.month, 8);
+      expect(find.byKey(const Key('expected-register-luz-2026-08')),
+          findsNothing);
+      expect(find.byKey(const Key('expected-register-luz-2026-09')),
+          findsOneWidget);
+    });
+
+    testWidgets('says "Vence hoy" using the provider clock', (tester) async {
+      recurring.items['luz'] = const RecurringExpense(
+        id: 'luz',
+        amount: 25,
+        categoryId: 'services',
+        description: 'Luz',
+        dayOfMonth: 10,
+        startMonth: '2026-09',
+      );
+      await pumpHome(tester, clock: clock);
+
+      expect(find.textContaining('Vence hoy'), findsOneWidget);
+      expect(find.textContaining('Vencido'), findsNothing);
+    });
+  });
+
+  testWidgets('reloads expected expenses when the app resumes',
+      (tester) async {
+    await pumpHome(tester);
+    recurring.items['agua'] = RecurringExpense(
+      id: 'agua',
+      amount: 18,
+      categoryId: 'services',
+      description: 'Agua',
+      dayOfMonth: 1,
+      startMonth: key,
+    );
+    expect(find.text('Agua'), findsNothing);
+
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+
+    expect(find.text('Agua'), findsOneWidget);
   });
 }

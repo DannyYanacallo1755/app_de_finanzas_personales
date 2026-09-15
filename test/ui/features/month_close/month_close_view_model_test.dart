@@ -135,6 +135,17 @@ void main() {
     expect(vm.upcomingRecurring.single.description, 'Arriendo');
   });
 
+  test('does not list items already registered for the next month', () async {
+    addRecurringItems();
+    recurring.items['r1'] =
+        recurring.items['r1']!.copyWith(lastGeneratedMonth: '2026-09');
+    final vm = build(clock: () => DateTime(2026, 9, 2));
+
+    await vm.load();
+
+    expect(vm.upcomingRecurring, isEmpty);
+  });
+
   test('does not list recurring expenses when the next month is in the past',
       () async {
     addRecurringItems();
