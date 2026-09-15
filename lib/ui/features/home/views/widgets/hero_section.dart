@@ -8,15 +8,19 @@ class _HeroSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final carryOver = provider.carryOver;
     final totalIncome = provider.totalIncome;
+    final available = provider.available;
     final spent = provider.totalSpent;
-    final incomeRemaining = totalIncome - spent;         // ← el gran número: baja al gastar
+    final incomeRemaining = provider.balance; // saldo anterior + ingresos − gastado
     final hasBudget = provider.totalBudget > 0;
-    final byFortnight = provider.splitByFortnight;
     final additionalCount = provider.additionalIncomes.length;
 
-    // Quincena activa
-    final int activeFortnight = DateTime.now().day <= 15 ? 1 : 2;
+    // Solo hay quincena en curso cuando se ve el mes actual; en meses pasados
+    // se muestra el mes completo.
+    final int? currentFortnight = provider.activeFortnight;
+    final byFortnight = provider.splitByFortnight && currentFortnight != null;
+    final int activeFortnight = currentFortnight ?? 1;
     final fSpent = byFortnight ? provider.fortnightSpent(activeFortnight) : spent;
     final fBudget = byFortnight ? provider.fortnightBudget(activeFortnight) : provider.totalBudget;
     final fRemaining = byFortnight ? provider.fortnightRemaining(activeFortnight) : provider.remaining;
@@ -55,7 +59,7 @@ class _HeroSection extends StatelessWidget {
         children: [
           // ── Etiqueta superior ──────────────────────────────────────────
           Text(
-            'INGRESO DISPONIBLE',
+            'SALDO DISPONIBLE',
             style: TextStyle(
               color: AppTheme.textSecondary.withOpacity(0.7),
               fontSize: 11,
@@ -70,7 +74,7 @@ class _HeroSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                totalIncome > 0
+                available != 0 || spent > 0
                     ? '${incomeIsNegative ? '-' : ''}${AppTheme.formatCurrency(incomeRemaining.abs())}'
                     : '—',
                 style: TextStyle(
@@ -104,23 +108,31 @@ class _HeroSection extends StatelessWidget {
             ],
           ),
 
-          // ── Referencia: ingreso total + gastado ────────────────────────
-          if (totalIncome > 0 && spent > 0) ...[
+          // ── Desglose: saldo anterior + ingresos − gastado ──────────────
+          if (available != 0 || spent > 0) ...[
             const SizedBox(height: 4),
             Wrap(
-              spacing: 6,
+              spacing: 10,
               runSpacing: 2,
-              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(
-                  'de ${AppTheme.formatCurrency(totalIncome)}',
-                  style: TextStyle(color: AppTheme.textSecondary.withOpacity(0.55), fontSize: 12),
-                ),
-                Container(width: 3, height: 3, decoration: BoxDecoration(color: AppTheme.border, shape: BoxShape.circle)),
-                Text(
-                  '-${AppTheme.formatCurrency(spent)} gastado',
-                  style: TextStyle(color: AppTheme.danger.withOpacity(0.65), fontSize: 12),
-                ),
+                if (carryOver != 0)
+                  _HeroFigure(
+                    label: 'saldo anterior',
+                    amount: carryOver,
+                    color: carryOver < 0 ? AppTheme.danger : AppTheme.income,
+                  ),
+                if (totalIncome > 0)
+                  _HeroFigure(
+                    label: 'ingresos',
+                    amount: totalIncome,
+                    color: AppTheme.textSecondary,
+                  ),
+                if (spent > 0)
+                  _HeroFigure(
+                    label: 'gastado',
+                    amount: -spent,
+                    color: AppTheme.danger,
+                  ),
               ],
             ),
           ],
@@ -288,6 +300,27 @@ class _HeroSection extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _HeroFigure extends StatelessWidget {
+  const _HeroFigure({
+    required this.label,
+    required this.amount,
+    required this.color,
+  });
+
+  final String label;
+  final double amount;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final sign = amount < 0 ? '-' : '+';
+    return Text(
+      '$sign${AppTheme.formatCurrency(amount.abs())} $label',
+      style: TextStyle(color: color.withValues(alpha: 0.75), fontSize: 12),
     );
   }
 }
