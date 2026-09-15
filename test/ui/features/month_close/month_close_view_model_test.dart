@@ -1,0 +1,97 @@
+import 'package:contador/domain/models/expense.dart';
+import 'package:contador/domain/models/monthly_budget.dart';
+import 'package:contador/domain/use_cases/month_closing_service.dart';
+import 'package:contador/ui/core/app_provider.dart';
+import 'package:contador/ui/features/month_close/view_models/month_close_view_model.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../fakes/in_memory_repositories.dart';
+
+Expense _expense(double amount, DateTime date) => Expense(
+      id: '',
+      amount: amount,
+      categoryId: 'food',
+      description: '',
+      date: date,
+    );
+
+void main() {
+  late InMemoryBudgetRepository budgets;
+  late InMemoryExpenseRepository expenses;
+  late AppProvider app;
+
+  setUp(() {
+    budgets = InMemoryBudgetRepository();
+    expenses = InMemoryExpenseRepository();
+    DateTime clock() => DateTime(2026, 9, 2);
+    app = AppProvider(
+      budgets: budgets,
+      expenses: expenses,
+      closing: MonthClosingService(
+          budgets: budgets, expenses: expenses, clock: clock),
+      clock: clock,
+    );
+    budgets.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08', income: 1000, totalBudget: 800, carryOver: 100);
+  });
+
+  tearDown(() => app.dispose());
+
+  MonthCloseViewModel build() {
+    final vm = MonthCloseViewModel(
+        monthKey: '2026-08', budgets: budgets, expenses: expenses, app: app);
+    addTearDown(vm.dispose);
+    return vm;
+  }
+
+  test('load summarizes the month including the carry over', () async {
+    await expenses.add(_expense(300, DateTime(2026, 8, 5)));
+    final vm = build();
+
+    await vm.load();
+    await pumpEventQueue();
+
+    expect(vm.loading, isFalse);
+    expect(vm.summary.balance, 800);
+    expect(vm.asksForConfig, isTrue);
+  });
+
+  test('does not ask for config when the next month already exists',
+      () async {
+    budgets.budgets['2026-09'] =
+        MonthlyBudget(monthKey: '2026-09', totalBudget: 500);
+    final vm = build();
+
+    await vm.load();
+
+    expect(vm.asksForConfig, isFalse);
+  });
+
+  test('summary follows expenses and incomes added before closing', () async {
+    final vm = build();
+    await vm.load();
+    await pumpEventQueue();
+
+    await app.addExpense(_expense(150, DateTime(2026, 8, 31, 12)));
+    await vm.addIncome('Reembolso', 50);
+    await pumpEventQueue();
+
+    expect(vm.summary.balance, 1000);
+    expect(vm.additionalIncomes.single.label, 'Reembolso');
+  });
+
+  test('confirmClose from scratch carries the balance to an empty month',
+      () async {
+    final vm = build();
+    await vm.load();
+    vm.setCopyConfig(false);
+
+    expect(await vm.confirmClose(), isTrue);
+
+    expect(budgets.budgets['2026-08']!.closed, isTrue);
+    final september = budgets.budgets['2026-09']!;
+    expect(september.carryOver, 1100);
+    expect(september.income, 0);
+    expect(vm.alreadyClosed, isFalse);
+  });
+}
