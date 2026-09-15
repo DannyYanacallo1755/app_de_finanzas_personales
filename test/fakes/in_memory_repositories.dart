@@ -12,13 +12,28 @@ class InMemoryBudgetRepository implements BudgetRepository {
   final Map<String, MonthlyBudget> budgets = {};
   int saveCount = 0;
 
+  /// Si no es `null`, las escrituras lanzan este error (simula un fallo).
+  Object? failWritesWith;
+
   @override
   Future<MonthlyBudget?> getBudget(String monthKey) async => budgets[monthKey];
 
   @override
   Future<void> saveBudget(MonthlyBudget budget) async {
+    final failure = failWritesWith;
+    if (failure != null) throw failure;
     saveCount++;
     budgets[budget.monthKey] = budget;
+  }
+
+  @override
+  Future<void> saveBudgets(List<MonthlyBudget> list) async {
+    final failure = failWritesWith;
+    if (failure != null) throw failure;
+    saveCount += list.length;
+    for (final budget in list) {
+      budgets[budget.monthKey] = budget;
+    }
   }
 
   @override
@@ -30,6 +45,14 @@ class InMemoryExpenseRepository implements ExpenseRepository {
   final Map<String, Expense> _items = {};
   final StreamController<void> _changes = StreamController<void>.broadcast();
   int _nextId = 0;
+
+  /// Si no es `null`, las escrituras lanzan este error (simula un fallo).
+  Object? failWritesWith;
+
+  void _checkWrite() {
+    final failure = failWritesWith;
+    if (failure != null) throw failure;
+  }
 
   List<Expense> get all => _items.values.toList();
 
@@ -57,6 +80,7 @@ class InMemoryExpenseRepository implements ExpenseRepository {
 
   @override
   Future<void> add(Expense expense) async {
+    _checkWrite();
     final id = expense.id.isEmpty ? 'e${_nextId++}' : expense.id;
     _items[id] = expense.copyWith(id: id);
     _changes.add(null);
@@ -64,12 +88,14 @@ class InMemoryExpenseRepository implements ExpenseRepository {
 
   @override
   Future<void> update(Expense expense) async {
+    _checkWrite();
     _items[expense.id] = expense;
     _changes.add(null);
   }
 
   @override
   Future<void> delete(String id) async {
+    _checkWrite();
     _items.remove(id);
     _changes.add(null);
   }

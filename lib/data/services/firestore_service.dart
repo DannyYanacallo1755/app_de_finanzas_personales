@@ -1,4 +1,19 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+
+/// Lanza una escritura de Firestore sin esperar la confirmación del servidor.
+///
+/// Firestore aplica la escritura en la caché local al instante y las lecturas
+/// posteriores ya la incluyen; el `Future` solo termina cuando responde el
+/// servidor, así que esperarlo bloquearía la app sin conexión.
+Future<void> dispatchWrite(Future<void> write) {
+  unawaited(write.catchError((Object e, StackTrace s) {
+    debugPrint('Firestore write failed: $e');
+  }));
+  return Future<void>.value();
+}
 
 /// Referencias a las colecciones de Firestore del usuario.
 class FirestoreService {
@@ -12,6 +27,8 @@ class FirestoreService {
 
   DocumentReference<Map<String, dynamic>> get _user =>
       _db.collection('users').doc(_userId);
+
+  WriteBatch batch() => _db.batch();
 
   CollectionReference<Map<String, dynamic>> get budgets =>
       _user.collection('budgets');

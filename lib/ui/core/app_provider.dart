@@ -43,6 +43,7 @@ class AppProvider extends ChangeNotifier {
   int _loadGeneration = 0;
   String? _pendingCloseMonthKey;
   List<RecurringExpense> _pendingRecurring = const [];
+  bool _disposed = false;
 
   DateTime get selectedMonth => _selectedMonth;
   MonthlyBudget? get budget => _budget;
@@ -182,14 +183,30 @@ class AppProvider extends ChangeNotifier {
   // ─── Init & Load ─────────────────────────────────────────────────────────
 
   Future<void> init() async {
-    await _syncRecurring();
     await _loadMonth();
     await refreshPendingClose();
+    // Los gastos fijos se registran en segundo plano: la app no espera a la
+    // red para mostrarse.
+    unawaited(_syncRecurringInBackground());
+  }
+
+  Future<void> _syncRecurringInBackground() async {
+    try {
+      await _syncRecurring();
+    } catch (e) {
+      debugPrint('No se pudieron registrar los gastos fijos: $e');
+    }
+    // Puede terminar después de cerrar la app.
+    if (!_disposed) notifyListeners();
   }
 
   /// Registra los gastos fijos que ya tocan y actualiza los pendientes.
   Future<void> refreshRecurring() async {
-    await _syncRecurring();
+    try {
+      await _syncRecurring();
+    } catch (e) {
+      debugPrint('No se pudieron registrar los gastos fijos: $e');
+    }
     await _reloadBudget();
   }
 
@@ -204,8 +221,12 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> refreshPendingClose() async {
-    _pendingCloseMonthKey =
-        await _closing.oldestUnclosedMonthBefore(MonthKey.of(_clock()));
+    try {
+      _pendingCloseMonthKey =
+          await _closing.oldestUnclosedMonthBefore(MonthKey.of(_clock()));
+    } catch (e) {
+      debugPrint('No se pudo revisar el cierre pendiente: $e');
+    }
     notifyListeners();
   }
 
@@ -221,7 +242,16 @@ class AppProvider extends ChangeNotifier {
     _expensesSub = null;
     notifyListeners();
 
-    final budget = await _budgets.getBudget(key);
+    final MonthlyBudget? budget;
+    try {
+      budget = await _budgets.getBudget(key);
+    } catch (e) {
+      if (generation != _loadGeneration) return;
+      debugPrint('No se pudo cargar el mes $key: $e');
+      _loading = false;
+      notifyListeners();
+      return;
+    }
     if (generation != _loadGeneration) return;
     _budget = budget;
     _expensesSub = _expensesRepo.watchMonth(key).listen(
@@ -307,6 +337,7 @@ class AppProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _expensesSub?.cancel();
     super.dispose();
   }

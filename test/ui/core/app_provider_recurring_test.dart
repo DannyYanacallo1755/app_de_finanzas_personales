@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:contador/domain/models/monthly_budget.dart';
 import 'package:contador/domain/models/recurring_expense.dart';
 import 'package:contador/domain/use_cases/month_closing_service.dart';
@@ -16,6 +18,21 @@ RecurringExpense _item(String id, String description, double amount, int day) =>
       dayOfMonth: day,
       startMonth: '2026-09',
     );
+
+class _ThrowingRecurringRepository extends InMemoryRecurringExpenseRepository {
+  @override
+  Future<List<RecurringExpense>> getAll() async => throw StateError('offline');
+}
+
+class _NeverRecurringRepository extends InMemoryRecurringExpenseRepository {
+  final Completer<void> gate = Completer<void>();
+
+  @override
+  Future<List<RecurringExpense>> getAll() async {
+    await gate.future;
+    return super.getAll();
+  }
+}
 
 void main() {
   late InMemoryBudgetRepository budgets;
@@ -74,5 +91,42 @@ void main() {
 
     expect(app.expenses.map((e) => e.description),
         containsAll(['Arriendo', 'Gimnasio']));
+  });
+
+  group('init with a failing or slow recurring repository', () {
+    AppProvider buildWith(InMemoryRecurringExpenseRepository repo) {
+      DateTime clock() => DateTime(2026, 9, 10);
+      final provider = AppProvider(
+        budgets: budgets,
+        expenses: expenses,
+        closing: MonthClosingService(
+            budgets: budgets, expenses: expenses, clock: clock),
+        recurring: RecurringExpenseGenerator(recurring: repo, expenses: expenses),
+        clock: clock,
+      );
+      addTearDown(provider.dispose);
+      return provider;
+    }
+
+    test('init finishes loading even if recurring generation throws',
+        () async {
+      final provider = buildWith(_ThrowingRecurringRepository());
+
+      await provider.init();
+      await pumpEventQueue();
+
+      expect(provider.loading, isFalse);
+      expect(provider.budget?.income, 1000);
+    });
+
+    test('init does not wait for recurring generation', () async {
+      final provider = buildWith(_NeverRecurringRepository());
+
+      await provider.init().timeout(const Duration(seconds: 1));
+      await pumpEventQueue();
+
+      expect(provider.loading, isFalse);
+      expect(provider.budget?.income, 1000);
+    });
   });
 }

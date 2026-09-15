@@ -83,4 +83,18 @@ void main() {
 
     expect(created.single.date, DateTime(2027, 2, 28, 9));
   });
+
+  test('regenerating after a lost lastGeneratedMonth save does not duplicate',
+      () async {
+    recurring.items['r1'] = _item();
+
+    await generator.generateDue('2026-09', DateTime(2026, 9, 10));
+    // Simula que se perdió el guardado de lastGeneratedMonth.
+    expect(recurring.items['r1']!.lastGeneratedMonth, '2026-09');
+    recurring.items['r1'] = _item();
+    await generator.generateDue('2026-09', DateTime(2026, 9, 10));
+
+    expect(expenses.all, hasLength(1));
+    expect(expenses.all.single.id, 'rec_r1_2026-09');
+  });
 }

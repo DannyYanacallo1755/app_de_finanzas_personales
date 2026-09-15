@@ -148,21 +148,30 @@ class _BudgetSetupScreenState extends State<BudgetSetupScreen>
         .map((r) => AdditionalIncome(id: r.id, label: r.label.text.trim(), amount: _parse(r.amount)))
         .toList();
     final provider = context.read<AppProvider>();
-    await provider.saveBudgetConfig(MonthlyBudget(
-      monthKey: provider.monthKey,
-      income: _parse(_incomeController),
-      incomeCash: _splitIncome ? _parse(_incomeCashController) : 0,
-      incomeBank: _splitIncome ? _parse(_incomeBankController) : 0,
-      splitIncome: _splitIncome,
-      additionalIncomes: additionalIncomes,
-      totalBudget: _parse(_totalController),
-      useCategoryBudgets: _useCategoryBudgets,
-      categoryBudgets: catBudgets,
-      splitByFortnight: _splitByFortnight,
-      fortnightBudgets: fortnightBudgets,
-      categoryBudgetsF1: catBudgetsF1,
-      categoryBudgetsF2: catBudgetsF2,
-    ));
+    try {
+      await provider.saveBudgetConfig(MonthlyBudget(
+        monthKey: provider.monthKey,
+        income: _parse(_incomeController),
+        incomeCash: _splitIncome ? _parse(_incomeCashController) : 0,
+        incomeBank: _splitIncome ? _parse(_incomeBankController) : 0,
+        splitIncome: _splitIncome,
+        additionalIncomes: additionalIncomes,
+        totalBudget: _parse(_totalController),
+        useCategoryBudgets: _useCategoryBudgets,
+        categoryBudgets: catBudgets,
+        splitByFortnight: _splitByFortnight,
+        fortnightBudgets: fortnightBudgets,
+        categoryBudgetsF1: catBudgetsF1,
+        categoryBudgetsF2: catBudgetsF2,
+      ));
+    } catch (e) {
+      debugPrint('No se pudo guardar el presupuesto: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('No se pudo guardar. Inténtalo de nuevo.')));
+      }
+      return;
+    }
     if (mounted) Navigator.pop(context);
   }
 

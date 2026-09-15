@@ -14,6 +14,17 @@ Expense _expense(double amount, DateTime date) => Expense(
       date: date,
     );
 
+/// Registra cada llamada a `saveBudgets`.
+class _RecordingBudgetRepository extends InMemoryBudgetRepository {
+  final List<List<String>> saveBudgetsCalls = [];
+
+  @override
+  Future<void> saveBudgets(List<MonthlyBudget> list) {
+    saveBudgetsCalls.add([for (final b in list) b.monthKey]);
+    return super.saveBudgets(list);
+  }
+}
+
 void main() {
   late InMemoryBudgetRepository budgets;
   late InMemoryExpenseRepository expenses;
@@ -52,6 +63,27 @@ void main() {
   });
 
   group('closeMonth', () {
+    test('closeMonth saves the closed month and next month together',
+        () async {
+      final recording = _RecordingBudgetRepository();
+      final closing = MonthClosingService(
+        budgets: recording,
+        expenses: expenses,
+        clock: () => DateTime(2026, 9, 1, 8),
+      );
+      recording.budgets['2026-08'] =
+          MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 0);
+
+      await closing.closeMonth('2026-08', copyConfig: true);
+
+      expect(
+        recording.saveBudgetsCalls,
+        contains(unorderedEquals(['2026-08', '2026-09'])),
+      );
+      expect(recording.budgets['2026-08']!.closed, isTrue);
+      expect(recording.budgets['2026-09']!.carryOver, 1000);
+    });
+
     test('closes the month and copies config with positive balance', () async {
       budgets.budgets['2026-08'] = MonthlyBudget(
         monthKey: '2026-08',

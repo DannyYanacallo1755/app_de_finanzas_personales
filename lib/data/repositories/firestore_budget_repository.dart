@@ -16,8 +16,17 @@ class FirestoreBudgetRepository implements BudgetRepository {
   }
 
   @override
-  Future<void> saveBudget(MonthlyBudget budget) =>
-      _service.budgets.doc(budget.monthKey).set(budget.toMap());
+  Future<void> saveBudget(MonthlyBudget budget) => dispatchWrite(
+      _service.budgets.doc(budget.monthKey).set(budget.toMap()));
+
+  @override
+  Future<void> saveBudgets(List<MonthlyBudget> budgets) {
+    final batch = _service.batch();
+    for (final budget in budgets) {
+      batch.set(_service.budgets.doc(budget.monthKey), budget.toMap());
+    }
+    return dispatchWrite(batch.commit());
+  }
 
   @override
   Future<List<MonthlyBudget>> getAllBudgets() async {

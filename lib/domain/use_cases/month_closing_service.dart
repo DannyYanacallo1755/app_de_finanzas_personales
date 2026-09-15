@@ -46,19 +46,23 @@ class MonthClosingService {
     final budget = await _budgets.getBudget(monthKey) ??
         MonthlyBudget(monthKey: monthKey, totalBudget: 0);
     final summary = await summaryFor(monthKey);
-    await _budgets.saveBudget(budget.copyWith(
+    final closed = budget.copyWith(
       closed: true,
       closedAt: _clock(),
       closingBalance: summary.balance,
-    ));
+    );
 
     final nextKey = MonthKey.next(monthKey);
     final next = await _budgets.getBudget(nextKey) ??
         (copyConfig
             ? budget.asTemplateFor(nextKey)
             : MonthlyBudget(monthKey: nextKey, totalBudget: 0));
-    await _budgets.saveBudget(
-        next.copyWith(carryOver: summary.balance, carryOverFrom: monthKey));
+    final updatedNext =
+        next.copyWith(carryOver: summary.balance, carryOverFrom: monthKey);
+
+    // Ambos meses en una sola escritura: nunca queda un mes cerrado sin su
+    // saldo traspasado (ni al revés).
+    await _budgets.saveBudgets([closed, updatedNext]);
     await propagateFrom(nextKey);
     return summary;
   }

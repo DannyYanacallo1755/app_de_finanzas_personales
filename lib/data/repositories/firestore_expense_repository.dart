@@ -29,14 +29,19 @@ class FirestoreExpenseRepository implements ExpenseRepository {
   }
 
   @override
-  Future<void> add(Expense expense) async {
-    await _service.expenses.add(expense.toMap());
+  Future<void> add(Expense expense) {
+    // Sin id, se genera localmente para no depender del servidor.
+    final doc = expense.id.isEmpty
+        ? _service.expenses.doc()
+        : _service.expenses.doc(expense.id);
+    return dispatchWrite(doc.set(expense.toMap()));
   }
 
   @override
   Future<void> update(Expense expense) =>
-      _service.expenses.doc(expense.id).update(expense.toMap());
+      dispatchWrite(_service.expenses.doc(expense.id).update(expense.toMap()));
 
   @override
-  Future<void> delete(String id) => _service.expenses.doc(id).delete();
+  Future<void> delete(String id) =>
+      dispatchWrite(_service.expenses.doc(id).delete());
 }

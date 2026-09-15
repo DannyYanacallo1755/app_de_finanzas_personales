@@ -25,14 +25,15 @@ class FirestoreRecurringExpenseRepository
   }
 
   @override
-  Future<void> save(RecurringExpense item) async {
-    if (item.id.isEmpty) {
-      await _service.recurring.add(item.toMap());
-    } else {
-      await _service.recurring.doc(item.id).set(item.toMap());
-    }
+  Future<void> save(RecurringExpense item) {
+    // Sin id, se genera localmente para no depender del servidor.
+    final doc = item.id.isEmpty
+        ? _service.recurring.doc()
+        : _service.recurring.doc(item.id);
+    return dispatchWrite(doc.set(item.toMap()));
   }
 
   @override
-  Future<void> delete(String id) => _service.recurring.doc(id).delete();
+  Future<void> delete(String id) =>
+      dispatchWrite(_service.recurring.doc(id).delete());
 }

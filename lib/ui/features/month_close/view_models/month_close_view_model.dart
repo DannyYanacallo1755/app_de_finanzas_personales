@@ -20,16 +20,19 @@ class MonthCloseViewModel extends ChangeNotifier {
     required ExpenseRepository expenses,
     required RecurringExpenseRepository recurring,
     required AppProvider app,
+    DateTime Function()? clock,
   }) : _budgets = budgets,
        _expenses = expenses,
        _recurring = recurring,
-       _app = app;
+       _app = app,
+       _clock = clock ?? DateTime.now;
 
   final String monthKey;
   final BudgetRepository _budgets;
   final ExpenseRepository _expenses;
   final RecurringExpenseRepository _recurring;
   final AppProvider _app;
+  final DateTime Function() _clock;
 
   MonthlyBudget? _budget;
   List<Expense> _monthExpenses = const [];
@@ -64,18 +67,45 @@ class MonthCloseViewModel extends ChangeNotifier {
     expenses: _monthExpenses,
   );
 
+  static const _loadError =
+      'No se pudo cargar el resumen. Revisa tu conexión.';
+
   Future<void> load() async {
-    _nextMonthExists = await _budgets.getBudget(nextMonthKey) != null;
-    _upcomingRecurring = (await _recurring.getAll())
-        .where((item) => item.appliesTo(nextMonthKey))
-        .toList();
-    await _reloadBudget();
+    try {
+      _nextMonthExists = await _budgets.getBudget(nextMonthKey) != null;
+      // Solo se anuncian si el mes siguiente es el actual o uno futuro: los
+      // de un mes ya pasado no se registrarán solos.
+      final showUpcoming =
+          nextMonthKey.compareTo(MonthKey.of(_clock())) >= 0;
+      _upcomingRecurring = showUpcoming
+          ? (await _recurring.getAll())
+              .where((item) => item.appliesTo(nextMonthKey))
+              .toList()
+          : const [];
+      await _reloadBudget();
+    } catch (e) {
+      debugPrint('No se pudo cargar el cierre de $monthKey: $e');
+      _failLoad();
+      return;
+    }
     if (_disposed) return;
-    _sub = _expenses.watchMonth(monthKey).listen((list) {
-      _monthExpenses = list;
-      _loading = false;
-      _notify();
-    });
+    _sub = _expenses.watchMonth(monthKey).listen(
+      (list) {
+        _monthExpenses = list;
+        _loading = false;
+        _notify();
+      },
+      onError: (Object e) {
+        debugPrint('No se pudieron leer los gastos de $monthKey: $e');
+        _failLoad();
+      },
+    );
+  }
+
+  void _failLoad() {
+    _loading = false;
+    _error = _loadError;
+    _notify();
   }
 
   void setCopyConfig(bool value) {

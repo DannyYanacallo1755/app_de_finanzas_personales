@@ -16,6 +16,12 @@ Expense _expense(double amount, DateTime date) => Expense(
       date: date,
     );
 
+class _FailingBudgetRepository extends InMemoryBudgetRepository {
+  @override
+  Future<MonthlyBudget?> getBudget(String monthKey) async =>
+      throw StateError('offline');
+}
+
 void main() {
   late InMemoryBudgetRepository budgets;
   late InMemoryExpenseRepository expenses;
@@ -40,13 +46,14 @@ void main() {
 
   tearDown(() => app.dispose());
 
-  MonthCloseViewModel build() {
+  MonthCloseViewModel build({DateTime Function()? clock}) {
     final vm = MonthCloseViewModel(
       monthKey: '2026-08',
       budgets: budgets,
       expenses: expenses,
       recurring: recurring,
       app: app,
+      clock: clock,
     );
     addTearDown(vm.dispose);
     return vm;
@@ -103,7 +110,7 @@ void main() {
     expect(vm.alreadyClosed, isFalse);
   });
 
-  test('lists the recurring expenses that apply to the next month', () async {
+  void addRecurringItems() {
     recurring.items['r1'] = const RecurringExpense(
         id: 'r1',
         amount: 500,
@@ -117,11 +124,42 @@ void main() {
         description: 'Internet',
         dayOfMonth: 10,
         startMonth: '2026-10');
-    final vm = build();
+  }
+
+  test('lists the recurring expenses that apply to the next month', () async {
+    addRecurringItems();
+    final vm = build(clock: () => DateTime(2026, 9, 2));
 
     await vm.load();
 
     expect(vm.upcomingRecurring.single.description, 'Arriendo');
+  });
+
+  test('does not list recurring expenses when the next month is in the past',
+      () async {
+    addRecurringItems();
+    final vm = build(clock: () => DateTime(2026, 12, 1));
+
+    await vm.load();
+
+    expect(vm.upcomingRecurring, isEmpty);
+  });
+
+  test('load surfaces an error instead of spinning', () async {
+    final vm = MonthCloseViewModel(
+      monthKey: '2026-08',
+      budgets: _FailingBudgetRepository(),
+      expenses: expenses,
+      recurring: recurring,
+      app: app,
+    );
+    addTearDown(vm.dispose);
+
+    await vm.load();
+    await pumpEventQueue();
+
+    expect(vm.loading, isFalse);
+    expect(vm.error, isNotNull);
   });
 
   test('load does not subscribe after dispose', () async {

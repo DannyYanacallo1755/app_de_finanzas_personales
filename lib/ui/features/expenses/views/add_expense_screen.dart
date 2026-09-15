@@ -125,34 +125,48 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
     final provider = context.read<AppProvider>();
     final amount = double.parse(_amountController.text.replaceAll(',', '.'));
 
-    if (widget.existing != null) {
-      final existing = widget.existing!;
-      await provider.updateExpense(
-        existing,
-        Expense(
-          id: existing.id,
-          amount: amount,
-          categoryId: _selectedCategoryId,
-          description: _descController.text.trim(),
-          date: _selectedDate,
-          paymentMethod: _paymentMethod,
-          recurringId: existing.recurringId,
-        ),
-      );
-    } else {
-      await provider.addExpense(
-        Expense(
-          id: '',
-          amount: amount,
-          categoryId: _selectedCategoryId,
-          description: _descController.text.trim(),
-          date: _selectedDate,
-          paymentMethod: _paymentMethod,
-        ),
-      );
+    try {
+      if (widget.existing != null) {
+        final existing = widget.existing!;
+        await provider.updateExpense(
+          existing,
+          Expense(
+            id: existing.id,
+            amount: amount,
+            categoryId: _selectedCategoryId,
+            description: _descController.text.trim(),
+            date: _selectedDate,
+            paymentMethod: _paymentMethod,
+            recurringId: existing.recurringId,
+          ),
+        );
+      } else {
+        await provider.addExpense(
+          Expense(
+            id: '',
+            amount: amount,
+            categoryId: _selectedCategoryId,
+            description: _descController.text.trim(),
+            date: _selectedDate,
+            paymentMethod: _paymentMethod,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('No se pudo guardar el gasto: $e');
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _showSaveError(context);
+      return;
     }
 
     if (mounted) Navigator.pop(context);
+  }
+
+  static void _showSaveError(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('No se pudo guardar. Inténtalo de nuevo.')),
+    );
   }
 
   Future<void> _pickDate() async {
@@ -256,7 +270,13 @@ class _AddExpenseScreenState extends State<AddExpenseScreen>
                 if (confirm != true || !context.mounted) return;
                 final provider = context.read<AppProvider>();
                 final navigator = Navigator.of(context);
-                await provider.deleteExpense(widget.existing!);
+                try {
+                  await provider.deleteExpense(widget.existing!);
+                } catch (e) {
+                  debugPrint('No se pudo eliminar el gasto: $e');
+                  if (context.mounted) _showSaveError(context);
+                  return;
+                }
                 navigator.pop();
               },
             ),

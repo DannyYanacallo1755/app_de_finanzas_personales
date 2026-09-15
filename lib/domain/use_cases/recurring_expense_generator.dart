@@ -28,8 +28,10 @@ class RecurringExpenseGenerator {
       if (DateTime(date.year, date.month, date.day).isAfter(todayDate)) {
         continue;
       }
+      // Id fijo por gasto fijo y mes: si se pierde el guardado de
+      // lastGeneratedMonth y se vuelve a generar, se reescribe el mismo gasto.
       final expense = Expense(
-        id: '',
+        id: 'rec_${item.id}_$monthKey',
         amount: item.amount,
         categoryId: item.categoryId,
         description: item.description,
