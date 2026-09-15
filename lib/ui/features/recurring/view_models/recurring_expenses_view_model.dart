@@ -1,0 +1,80 @@
+import 'dart:async';
+
+import 'package:contador/data/repositories/recurring_expense_repository.dart';
+import 'package:contador/domain/models/recurring_expense.dart';
+import 'package:flutter/foundation.dart';
+
+/// Estado de la pantalla de gastos fijos.
+class RecurringExpensesViewModel extends ChangeNotifier {
+  RecurringExpensesViewModel({
+    required RecurringExpenseRepository repository,
+    required Future<void> Function() onChanged,
+    DateTime Function()? clock,
+  })  : _repository = repository,
+        _onChanged = onChanged,
+        _clock = clock ?? DateTime.now;
+
+  final RecurringExpenseRepository _repository;
+
+  /// Se llama tras cada cambio para que la app registre o recalcule los fijos.
+  final Future<void> Function() _onChanged;
+  final DateTime Function() _clock;
+
+  List<RecurringExpense> _items = const [];
+  bool _loading = true;
+  StreamSubscription<List<RecurringExpense>>? _sub;
+  bool _disposed = false;
+
+  List<RecurringExpense> get items => _items;
+  bool get loading => _loading;
+
+  double get monthlyTotal => _items
+      .where((item) => item.active)
+      .fold(0.0, (sum, item) => sum + item.amount);
+
+  void load() {
+    _sub = _repository.watchAll().listen((list) {
+      _items = list;
+      _loading = false;
+      _notify();
+    });
+  }
+
+  Future<void> create(RecurringDraft draft) => _save(RecurringExpense.fromDraft(
+        draft,
+        startMonth: RecurringExpense.firstMonthFor(draft.dayOfMonth, _clock()),
+      ));
+
+  Future<void> edit(RecurringExpense item, RecurringDraft draft) =>
+      _save(RecurringExpense.fromDraft(
+        draft,
+        id: item.id,
+        active: item.active,
+        startMonth: item.startMonth,
+        lastGeneratedMonth: item.lastGeneratedMonth,
+      ));
+
+  Future<void> toggleActive(RecurringExpense item) =>
+      _save(item.copyWith(active: !item.active));
+
+  Future<void> delete(RecurringExpense item) async {
+    await _repository.delete(item.id);
+    await _onChanged();
+  }
+
+  Future<void> _save(RecurringExpense item) async {
+    await _repository.save(item);
+    await _onChanged();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _sub?.cancel();
+    super.dispose();
+  }
+}

@@ -12,6 +12,7 @@ import 'package:contador/ui/core/widgets/expense_tile.dart';
 import 'package:contador/ui/features/expenses/views/add_expense_screen.dart';
 import 'package:contador/ui/features/budget_setup/views/budget_setup_screen.dart';
 import 'package:contador/ui/features/month_close/views/month_close_sheet.dart';
+import 'package:contador/ui/features/recurring/views/recurring_expenses_screen.dart';
 
 part 'widgets/app_drawer.dart';
 part 'widgets/category_bar_chart.dart';
@@ -83,6 +84,11 @@ class _HomeScreenState extends State<HomeScreen> {
       drawerEnableOpenDragGesture: false,
       endDrawerEnableOpenDragGesture: true,
       endDrawer: _AppDrawer(
+        onRecurring: () {
+          Navigator.pop(context);
+          Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const RecurringExpensesScreen()));
+        },
         onCloseMonth: () {
           Navigator.pop(context);
           MonthCloseSheet.show(context, _app.monthKey);
