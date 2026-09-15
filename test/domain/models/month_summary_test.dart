@@ -2,6 +2,7 @@ import 'package:contador/domain/models/additional_income.dart';
 import 'package:contador/domain/models/expense.dart';
 import 'package:contador/domain/models/month_summary.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
+import 'package:contador/domain/models/payment_method.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Expense _expense(double amount, {String category = 'food', int day = 5}) =>
@@ -84,6 +85,31 @@ void main() {
       expect(summary.spentByCategory['home'], 50);
       expect(summary.isOverBudget, isTrue);
       expect(summary.expenseCount, 3);
+    });
+
+    test('spentByMethod only counts expenses with a method', () {
+      Expense paid(String id, double amount, PaymentMethod? method) => Expense(
+            id: id,
+            amount: amount,
+            categoryId: 'food',
+            description: '',
+            date: DateTime(2026, 8, 1),
+            paymentMethod: method,
+          );
+
+      final summary = MonthSummary.from(
+        monthKey: '2026-08',
+        budget: null,
+        expenses: [
+          paid('a', 10, PaymentMethod.cash),
+          paid('b', 5.5, PaymentMethod.cash),
+          paid('c', 20, PaymentMethod.bank),
+          paid('d', 99, null),
+        ],
+      );
+
+      expect(summary.spentByMethod,
+          {PaymentMethod.cash: 15.5, PaymentMethod.bank: 20});
     });
   });
 }

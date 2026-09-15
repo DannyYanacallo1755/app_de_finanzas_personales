@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:contador/domain/models/additional_income.dart';
 import 'package:contador/domain/models/expense.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
+import 'package:contador/domain/models/payment_method.dart';
 import 'package:contador/domain/use_cases/month_closing_service.dart';
 import 'package:contador/ui/core/app_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -149,5 +150,37 @@ void main() {
 
     expect(app.budget?.income, 2000);
     expect(app.carryOver, 450);
+  });
+
+  test('remainingByMethod subtracts what was paid with each method', () async {
+    budgets.budgets['2026-09'] = MonthlyBudget(
+      monthKey: '2026-09',
+      income: 1000,
+      incomeCash: 300,
+      incomeBank: 700,
+      splitIncome: true,
+      totalBudget: 0,
+    );
+    await expenses.add(Expense(
+      id: '',
+      amount: 50,
+      categoryId: 'food',
+      description: '',
+      date: DateTime(2026, 9, 2),
+      paymentMethod: PaymentMethod.cash,
+    ));
+    await expenses.add(Expense(
+      id: '',
+      amount: 200,
+      categoryId: 'home',
+      description: '',
+      date: DateTime(2026, 9, 3),
+      paymentMethod: PaymentMethod.bank,
+    ));
+
+    await start();
+
+    expect(app.remainingByMethod(PaymentMethod.cash), 250);
+    expect(app.remainingByMethod(PaymentMethod.bank), 500);
   });
 }

@@ -1,6 +1,7 @@
 import 'package:contador/domain/models/expense.dart';
 import 'package:contador/domain/models/money.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
+import 'package:contador/domain/models/payment_method.dart';
 
 /// Foto de un mes: saldo arrastrado, ingresos y gastos. Sin I/O.
 class MonthSummary {
@@ -12,6 +13,7 @@ class MonthSummary {
     required this.totalBudget,
     required this.totalSpent,
     required this.spentByCategory,
+    required this.spentByMethod,
     required this.expenseCount,
   });
 
@@ -21,10 +23,15 @@ class MonthSummary {
     required List<Expense> expenses,
   }) {
     final byCategory = <String, double>{};
+    final byMethod = <PaymentMethod, double>{};
     var spent = 0.0;
     for (final e in expenses) {
       spent += e.amount;
       byCategory[e.categoryId] = (byCategory[e.categoryId] ?? 0) + e.amount;
+      final method = e.paymentMethod;
+      if (method != null) {
+        byMethod[method] = (byMethod[method] ?? 0) + e.amount;
+      }
     }
     return MonthSummary(
       monthKey: monthKey,
@@ -34,6 +41,7 @@ class MonthSummary {
       totalBudget: budget?.totalBudget ?? 0,
       totalSpent: Money.round(spent),
       spentByCategory: byCategory.map((k, v) => MapEntry(k, Money.round(v))),
+      spentByMethod: byMethod.map((k, v) => MapEntry(k, Money.round(v))),
       expenseCount: expenses.length,
     );
   }
@@ -45,6 +53,9 @@ class MonthSummary {
   final double totalBudget;
   final double totalSpent;
   final Map<String, double> spentByCategory;
+
+  /// Gastado por método de pago (solo gastos con método indicado).
+  final Map<PaymentMethod, double> spentByMethod;
   final int expenseCount;
 
   double get totalIncome => baseIncome + additionalIncome;

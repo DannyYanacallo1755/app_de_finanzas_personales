@@ -7,6 +7,7 @@ import 'package:contador/domain/models/expense.dart';
 import 'package:contador/domain/models/month_key.dart';
 import 'package:contador/domain/models/month_summary.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
+import 'package:contador/domain/models/payment_method.dart';
 import 'package:contador/domain/use_cases/month_closing_service.dart';
 import 'package:flutter/foundation.dart';
 
@@ -69,6 +70,14 @@ class AppProvider extends ChangeNotifier {
 
   /// Saldo anterior + ingresos − gastado. Es lo que pasa al mes siguiente.
   double get balance => summary.balance;
+
+  double spentByMethod(PaymentMethod method) =>
+      summary.spentByMethod[method] ?? 0.0;
+
+  /// Lo que queda del ingreso asignado a efectivo o a banco.
+  double remainingByMethod(PaymentMethod method) =>
+      (method == PaymentMethod.cash ? incomeCash : incomeBank) -
+      spentByMethod(method);
 
   // ─── Income ───────────────────────────────────────────────────────────────
 
