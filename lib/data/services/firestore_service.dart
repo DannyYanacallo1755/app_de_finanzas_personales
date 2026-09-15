@@ -18,4 +18,7 @@ class FirestoreService {
 
   CollectionReference<Map<String, dynamic>> get expenses =>
       _user.collection('expenses');
+
+  CollectionReference<Map<String, dynamic>> get recurring =>
+      _user.collection('recurring');
 }
