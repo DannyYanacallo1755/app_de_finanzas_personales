@@ -12,7 +12,8 @@ class _HeroSection extends StatelessWidget {
     final totalIncome = provider.totalIncome;
     final available = provider.available;
     final spent = provider.totalSpent;
-    final incomeRemaining = provider.balance; // saldo anterior + ingresos − gastado
+    final incomeRemaining =
+        provider.balance; // saldo anterior + ingresos − gastado
     final hasBudget = provider.totalBudget > 0;
     final additionalCount = provider.additionalIncomes.length;
 
@@ -21,33 +22,45 @@ class _HeroSection extends StatelessWidget {
     final int? currentFortnight = provider.activeFortnight;
     final byFortnight = provider.splitByFortnight && currentFortnight != null;
     final int activeFortnight = currentFortnight ?? 1;
-    final fSpent = byFortnight ? provider.fortnightSpent(activeFortnight) : spent;
-    final fBudget = byFortnight ? provider.fortnightBudget(activeFortnight) : provider.totalBudget;
-    final fRemaining = byFortnight ? provider.fortnightRemaining(activeFortnight) : provider.remaining;
-    final fRatio = byFortnight ? provider.fortnightProgressRatio(activeFortnight) : provider.progressRatio;
-    final fIsOver = fRemaining < 0;   // excedió el presupuesto
+    final fSpent = byFortnight
+        ? provider.fortnightSpent(activeFortnight)
+        : spent;
+    final fBudget = byFortnight
+        ? provider.fortnightBudget(activeFortnight)
+        : provider.totalBudget;
+    final fRemaining = byFortnight
+        ? provider.fortnightRemaining(activeFortnight)
+        : provider.remaining;
+    final fRatio = byFortnight
+        ? provider.fortnightProgressRatio(activeFortnight)
+        : provider.progressRatio;
+    final fIsOver = fRemaining < 0; // excedió el presupuesto
 
     // Color del presupuesto (solo afecta la sección de presupuesto, no el número grande)
     final Color budgetColor = fIsOver
         ? AppTheme.danger
         : fBudget > 0 && fRemaining / fBudget < 0.2
-            ? AppTheme.warning
-            : AppTheme.primary;
+        ? AppTheme.warning
+        : AppTheme.primary;
 
     final Color barColor = fIsOver
         ? AppTheme.danger
         : fRatio > 0.8
-            ? AppTheme.warning
-            : AppTheme.primary;
+        ? AppTheme.warning
+        : AppTheme.primary;
 
     // Color del número grande: basado en si el ingreso disponible es positivo o no
     final bool incomeIsNegative = incomeRemaining < 0;
-    final Color incomeColor = incomeIsNegative ? AppTheme.danger : AppTheme.income;
+    final Color incomeColor = incomeIsNegative
+        ? AppTheme.danger
+        : AppTheme.income;
 
     String budgetLabel;
     if (byFortnight) {
       final fn = activeFortnight == 1 ? '1ª quincena' : '2ª quincena';
-      budgetLabel = fIsOver ? 'PRESUPUESTO EXCEDIDO · $fn' : 'PRESUPUESTO · $fn';
+      budgetLabel = fIsOver
+          ? 'PRESUPUESTO EXCEDIDO · $fn'
+          : 'PRESUPUESTO · $fn';
     } else {
       budgetLabel = fIsOver ? 'PRESUPUESTO EXCEDIDO' : 'PRESUPUESTO';
     }
@@ -96,7 +109,10 @@ class _HeroSection extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.income.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
@@ -161,7 +177,8 @@ class _HeroSection extends StatelessWidget {
                       icon: method.icon,
                       label: '${method.label} · queda',
                       value: AppTheme.formatCurrency(
-                          provider.remainingByMethod(method)),
+                        provider.remainingByMethod(method),
+                      ),
                       color: method.color,
                     ),
                   ),
@@ -203,7 +220,11 @@ class _HeroSection extends StatelessWidget {
                           if (fIsOver)
                             Padding(
                               padding: const EdgeInsets.only(right: 4),
-                              child: Icon(Icons.warning_amber_rounded, color: AppTheme.danger, size: 18),
+                              child: Icon(
+                                Icons.warning_amber_rounded,
+                                color: AppTheme.danger,
+                                size: 18,
+                              ),
                             ),
                           Text(
                             '${fIsOver ? '-' : ''}${AppTheme.formatCurrency(fRemaining.abs())}',
@@ -221,21 +242,43 @@ class _HeroSection extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 GestureDetector(
-                  onTap: () => Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const BudgetSetupScreen())),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const BudgetSetupScreen(),
+                    ),
+                  ),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.cardBg,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppTheme.primary.withValues(alpha: 0.3), width: 1),
+                      border: Border.all(
+                        color: AppTheme.primary.withValues(alpha: 0.3),
+                        width: 1,
+                      ),
                     ),
-                    child: const Row(children: [
-                      Icon(Icons.edit_rounded, color: AppTheme.primary, size: 13),
-                      SizedBox(width: 5),
-                      Text('Configurar',
-                          style: TextStyle(color: AppTheme.primary, fontSize: 12, fontWeight: FontWeight.w600)),
-                    ]),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.edit_rounded,
+                          color: AppTheme.primary,
+                          size: 13,
+                        ),
+                        SizedBox(width: 5),
+                        Text(
+                          'Configurar',
+                          style: TextStyle(
+                            color: AppTheme.primary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -258,11 +301,17 @@ class _HeroSection extends StatelessWidget {
               children: [
                 Text(
                   '${(fRatio * 100).clamp(0, 999).toStringAsFixed(0)}% gastado · ${AppTheme.formatCurrency(fSpent)}',
-                  style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 11,
+                  ),
                 ),
                 Text(
                   'límite ${AppTheme.formatCurrency(fBudget)}',
-                  style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 11,
+                  ),
                 ),
               ],
             ),
@@ -305,29 +354,35 @@ class _HeroSection extends StatelessWidget {
             const SizedBox(height: 16),
             GestureDetector(
               onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const BudgetSetupScreen())),
+                context,
+                MaterialPageRoute(builder: (_) => const BudgetSetupScreen()),
+              ),
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 9),
+                  horizontal: 14,
+                  vertical: 9,
+                ),
                 decoration: BoxDecoration(
                   color: AppTheme.cardBg,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                      color: AppTheme.primary.withValues(alpha: 0.3), width: 1),
+                    color: AppTheme.primary.withValues(alpha: 0.3),
+                    width: 1,
+                  ),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.edit_rounded,
-                        color: AppTheme.primary, size: 13),
+                    Icon(Icons.edit_rounded, color: AppTheme.primary, size: 13),
                     SizedBox(width: 6),
-                    Text('Configurar presupuesto',
-                        style: TextStyle(
-                            color: AppTheme.primary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600)),
+                    Text(
+                      'Configurar presupuesto',
+                      style: TextStyle(
+                        color: AppTheme.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -391,14 +446,21 @@ class _InfoPill extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(label,
-                  style: TextStyle(
-                      color: color.withValues(alpha: 0.65), fontSize: 9)),
-              Text(value,
-                  style: TextStyle(
-                      color: color,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold)),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color.withValues(alpha: 0.65),
+                  fontSize: 9,
+                ),
+              ),
+              Text(
+                value,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ],
           ),
         ],
