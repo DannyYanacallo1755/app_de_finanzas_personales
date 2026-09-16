@@ -1,3 +1,4 @@
+import 'package:contador/domain/models/expense.dart';
 import 'package:contador/domain/models/payment_method.dart';
 import 'package:contador/domain/models/recurring_expense.dart';
 import 'package:contador/domain/use_cases/expected_expense_service.dart';
@@ -128,13 +129,86 @@ void main() {
         ]);
       },
     );
+
+    test('sums what was already paid for each entry in its month', () async {
+      recurring.items['r1'] = _item(id: 'r1', day: 20, startMonth: '2026-08');
+      await expenses.add(
+        Expense(
+          id: 'a',
+          amount: 69,
+          categoryId: 'home',
+          description: 'Arriendo',
+          date: DateTime(2026, 9, 2),
+          recurringId: 'r1',
+        ),
+      );
+      await expenses.add(
+        Expense(
+          id: 'b',
+          amount: 31,
+          categoryId: 'home',
+          description: 'Arriendo',
+          date: DateTime(2026, 9, 4),
+          recurringId: 'r1',
+        ),
+      );
+      await expenses.add(
+        Expense(
+          id: 'c',
+          amount: 200,
+          categoryId: 'home',
+          description: 'Arriendo',
+          date: DateTime(2026, 8, 20),
+          recurringId: 'r1',
+        ),
+      );
+      await expenses.add(
+        Expense(
+          id: 'd',
+          amount: 999,
+          categoryId: 'home',
+          description: 'Otro',
+          date: DateTime(2026, 9, 4),
+        ),
+      );
+
+      final pending = await service.pendingFor(
+        '2026-09',
+        DateTime(2026, 9, 10),
+      );
+
+      expect(pending.map((e) => e.paid), [200, 100]);
+      expect(pending.map((e) => e.remaining), [300, 400]);
+    });
+
+    test('remaining never goes below zero', () async {
+      recurring.items['r1'] = _item(id: 'r1');
+      await expenses.add(
+        Expense(
+          id: 'a',
+          amount: 600,
+          categoryId: 'home',
+          description: 'Arriendo',
+          date: DateTime(2026, 9, 2),
+          recurringId: 'r1',
+        ),
+      );
+
+      final pending = await service.pendingFor(
+        '2026-09',
+        DateTime(2026, 9, 10),
+      );
+
+      expect(pending.single.paid, 600);
+      expect(pending.single.remaining, 0);
+    });
   });
 
-  group('confirm', () {
+  group('pay', () {
     test('registers the given amount and marks the month', () async {
       recurring.items['r1'] = _item();
 
-      final expense = await service.confirm(
+      final expense = await service.pay(
         recurring.items['r1']!,
         '2026-09',
         amount: 480.5,
@@ -158,7 +232,7 @@ void main() {
     test('uses the given date when provided', () async {
       recurring.items['r1'] = _item();
 
-      await service.confirm(
+      await service.pay(
         recurring.items['r1']!,
         '2026-09',
         amount: 500,
@@ -177,7 +251,7 @@ void main() {
           DateTime(2026, 9, 10),
         )).first;
 
-        final expense = await service.confirm(
+        final expense = await service.pay(
           overdue.item,
           overdue.monthKey,
           amount: 500,
@@ -195,16 +269,109 @@ void main() {
       },
     );
 
-    test('confirming twice does not duplicate', () async {
+    test('every payment adds up, even after closing', () async {
       final item = _item();
       recurring.items['r1'] = item;
 
-      await service.confirm(item, '2026-09', amount: 500);
-      await service.confirm(item, '2026-09', amount: 510);
+      await service.pay(item, '2026-09', amount: 500);
+      await service.pay(item, '2026-09', amount: 10);
 
-      expect(expenses.all, hasLength(1));
-      expect(expenses.all.single.amount, 510);
+      expect(expenses.all.map((e) => e.amount).toSet(), {500, 10});
     });
+
+    test('a partial payment keeps the entry open with what was paid', () async {
+      recurring.items['r1'] = _item();
+
+      await service.pay(
+        recurring.items['r1']!,
+        '2026-09',
+        amount: 69,
+        close: false,
+      );
+
+      expect(expenses.all.single.amount, 69);
+      expect(expenses.all.single.recurringId, 'r1');
+      expect(recurring.items['r1']!.lastGeneratedMonth, isNull);
+      final pending = await service.pendingFor(
+        '2026-09',
+        DateTime(2026, 9, 10),
+      );
+      expect(pending.single.paid, 69);
+      expect(pending.single.remaining, 431);
+    });
+
+    test('later payments get their own id and can close the entry', () async {
+      recurring.items['r1'] = _item();
+
+      await service.pay(
+        recurring.items['r1']!,
+        '2026-09',
+        amount: 69,
+        close: false,
+      );
+      await service.pay(
+        recurring.items['r1']!,
+        '2026-09',
+        amount: 31,
+        close: false,
+      );
+      await service.pay(
+        recurring.items['r1']!,
+        '2026-09',
+        amount: 400,
+        close: true,
+      );
+
+      expect(expenses.all.map((e) => e.amount).toSet(), {69, 31, 400});
+      expect(expenses.all.map((e) => e.id).toSet(), hasLength(3));
+      expect(recurring.items['r1']!.lastGeneratedMonth, '2026-09');
+      expect(
+        await service.pendingFor('2026-09', DateTime(2026, 9, 10)),
+        isEmpty,
+      );
+    });
+
+    test('a new payment id never overwrites an existing one', () async {
+      recurring.items['r1'] = _item();
+      await service.pay(
+        recurring.items['r1']!,
+        '2026-09',
+        amount: 10,
+        close: false,
+      );
+      await service.pay(
+        recurring.items['r1']!,
+        '2026-09',
+        amount: 20,
+        close: false,
+      );
+      final first = expenses.all.firstWhere((e) => e.amount == 10);
+      await expenses.delete(first.id);
+
+      await service.pay(
+        recurring.items['r1']!,
+        '2026-09',
+        amount: 30,
+        close: false,
+      );
+
+      expect(expenses.all.map((e) => e.amount).toSet(), {20, 30});
+    });
+  });
+
+  test('skip after partial payments closes the entry keeping them', () async {
+    recurring.items['r1'] = _item();
+    await service.pay(
+      recurring.items['r1']!,
+      '2026-09',
+      amount: 69,
+      close: false,
+    );
+
+    await service.skip(recurring.items['r1']!, '2026-09');
+
+    expect(expenses.all.single.amount, 69);
+    expect(await service.pendingFor('2026-09', DateTime(2026, 9, 10)), isEmpty);
   });
 
   test('skip creates no expense and removes it from pending', () async {

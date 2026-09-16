@@ -19,15 +19,27 @@ class MonthClosingService {
   final ExpenseRepository _expenses;
   final DateTime Function() _clock;
 
-  /// Mes configurado más antiguo, anterior a [currentMonthKey], que sigue abierto.
+  /// Mes configurado más antiguo, anterior a [currentMonthKey], que sigue
+  /// abierto y cuyo cierre no se descartó.
   Future<String?> oldestUnclosedMonthBefore(String currentMonthKey) async {
     final all = await _budgets.getAllBudgets();
     for (final budget in all) {
-      if (budget.monthKey.compareTo(currentMonthKey) < 0 && !budget.closed) {
+      if (budget.monthKey.compareTo(currentMonthKey) < 0 &&
+          !budget.closed &&
+          !budget.closeDismissed) {
         return budget.monthKey;
       }
     }
     return null;
+  }
+
+  /// Deja [monthKey] abierto sin volver a proponer su cierre. Su saldo no
+  /// pasa a ningún mes hasta que se cierre a mano.
+  Future<void> dismissClose(String monthKey) async {
+    final budget =
+        await _budgets.getBudget(monthKey) ??
+        MonthlyBudget(monthKey: monthKey, totalBudget: 0);
+    await _budgets.saveBudget(budget.copyWith(closeDismissed: true));
   }
 
   Future<MonthSummary> summaryFor(String monthKey) async {

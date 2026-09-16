@@ -100,8 +100,10 @@ class AppProvider extends ChangeNotifier {
   List<ExpectedItem> get dueExpected =>
       expectedItems.where((entry) => entry.isDue).toList();
 
+  /// Lo que falta por pagar de los gastos esperados (descontando pagos
+  /// parciales).
   double get expectedPendingTotal =>
-      expectedItems.fold(0.0, (sum, entry) => sum + entry.item.amount);
+      expectedItems.fold(0.0, (sum, entry) => sum + entry.remaining);
 
   // ─── Income ───────────────────────────────────────────────────────────────
 
@@ -215,13 +217,32 @@ class AppProvider extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  /// Registra [entry] en su mes con el monto real [amount]. Solo un fallo al
-  /// registrar llega a la UI; recalcular saldos después es best-effort.
-  Future<void> confirmExpected(ExpectedItem entry, double amount) async {
+  /// Registra un pago de [amount] para [entry] en su mes. Con [close] el
+  /// esperado queda pagado; si no, sigue abierto para más pagos. Solo un
+  /// fallo al registrar llega a la UI; recalcular saldos después es
+  /// best-effort.
+  Future<void> confirmExpected(
+    ExpectedItem entry,
+    double amount, {
+    bool close = true,
+  }) async {
     final service = _expected;
     if (service == null) return;
-    await service.confirm(entry.item, entry.monthKey, amount: amount);
-    _removeExpected(entry);
+    // Un pago del mes en curso se anota hoy (adelantado o atrasado); uno de
+    // un mes anterior conserva su fecha esperada para quedar en ese mes.
+    final now = _clock();
+    await service.pay(
+      entry.item,
+      entry.monthKey,
+      amount: amount,
+      close: close,
+      date: entry.monthKey == MonthKey.of(now) ? now : null,
+    );
+    if (close) {
+      _removeExpected(entry);
+    } else {
+      _updateExpected(entry, paid: entry.paid + amount);
+    }
     try {
       await _afterMonthChanged(entry.monthKey);
     } catch (e) {
@@ -234,8 +255,8 @@ class AppProvider extends ChangeNotifier {
     }
   }
 
-  /// Omite [entry] en su mes sin registrar gasto. No cambia saldos, así que
-  /// no hace falta recalcularlos.
+  /// Cierra [entry] en su mes sin registrar más pagos. No cambia saldos, así
+  /// que no hace falta recalcularlos.
   Future<void> skipExpected(ExpectedItem entry) async {
     final service = _expected;
     if (service == null) return;
@@ -248,9 +269,37 @@ class AppProvider extends ChangeNotifier {
   void _removeExpected(ExpectedItem entry) {
     _expectedItems = [
       for (final e in _expectedItems)
-        if (e.item.id != entry.item.id || e.monthKey != entry.monthKey) e,
+        if (!_sameEntry(e, entry)) e,
     ];
     if (!_disposed) notifyListeners();
+  }
+
+  /// Actualiza lo pagado de [entry] al instante, sin esperar a recargarla.
+  void _updateExpected(ExpectedItem entry, {required double paid}) {
+    _expectedItems = [
+      for (final e in _expectedItems)
+        if (_sameEntry(e, entry))
+          (
+            item: e.item,
+            date: e.date,
+            isDue: e.isDue,
+            monthKey: e.monthKey,
+            paid: paid,
+          )
+        else
+          e,
+    ];
+    if (!_disposed) notifyListeners();
+  }
+
+  static bool _sameEntry(ExpectedItem a, ExpectedItem b) =>
+      a.item.id == b.item.id && a.monthKey == b.monthKey;
+
+  /// Deja [key] abierto sin volver a proponer su cierre.
+  Future<void> dismissMonthClose(String key) async {
+    await _closing.dismissClose(key);
+    await _reloadBudget();
+    await refreshPendingClose();
   }
 
   Future<void> refreshPendingClose() async {
@@ -342,6 +391,7 @@ class AppProvider extends ChangeNotifier {
   Future<void> addExpense(Expense expense) async {
     await _expensesRepo.add(expense);
     await _afterMonthChanged(MonthKey.of(expense.date));
+    _refreshIfLinked(expense);
   }
 
   Future<void> updateExpense(Expense previous, Expense updated) async {
@@ -353,11 +403,19 @@ class AppProvider extends ChangeNotifier {
     for (final key in keys) {
       await _afterMonthChanged(key);
     }
+    _refreshIfLinked(updated);
   }
 
   Future<void> deleteExpense(Expense expense) async {
     await _expensesRepo.delete(expense.id);
     await _afterMonthChanged(MonthKey.of(expense.date));
+    _refreshIfLinked(expense);
+  }
+
+  /// Un gasto ligado a un esperado cambia lo pagado de este: se recarga la
+  /// lista en segundo plano.
+  void _refreshIfLinked(Expense expense) {
+    if (expense.recurringId != null) unawaited(refreshRecurring());
   }
 
   /// Tras cambiar datos de [key]: recalcula saldos de meses cerrados y

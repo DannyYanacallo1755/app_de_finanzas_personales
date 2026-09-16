@@ -3,8 +3,8 @@ part of '../home_screen.dart';
 // ─── Por pagar ────────────────────────────────────────────────────────────────
 
 /// Gastos esperados del mes actual (y los del anterior sin pagar) que aún no
-/// se registran. Los vencidos se registran confirmando el monto real (o se
-/// omiten en su mes).
+/// están pagados. Se pagan (antes o después de su fecha, de una vez o en
+/// partes) confirmando el monto real, o se cierran sin más pagos.
 class _ExpectedExpensesSection extends StatelessWidget {
   final AppProvider provider;
   const _ExpectedExpensesSection({required this.provider});
@@ -18,7 +18,11 @@ class _ExpectedExpensesSection extends StatelessWidget {
       if (result.skip) {
         await provider.skipExpected(entry);
       } else {
-        await provider.confirmExpected(entry, result.amount);
+        await provider.confirmExpected(
+          entry,
+          result.amount,
+          close: result.close,
+        );
       }
     } catch (e) {
       debugPrint('No se pudo registrar el gasto esperado: $e');
@@ -110,6 +114,7 @@ class _ExpectedTile extends StatelessWidget {
         entry.date.year == today.year &&
         entry.date.month == today.month &&
         entry.date.day == today.day;
+    final paid = entry.paid;
     final String status;
     final Color statusColor;
     if (!entry.isDue) {
@@ -123,91 +128,118 @@ class _ExpectedTile extends StatelessWidget {
       statusColor = AppTheme.danger;
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
         color: AppTheme.cardBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: entry.isDue
-              ? statusColor.withValues(alpha: 0.35)
-              : AppTheme.border,
-        ),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: category.color.withValues(alpha: 0.18),
-            child: Icon(category.icon, color: category.color, size: 18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: entry.isDue
+                ? statusColor.withValues(alpha: 0.35)
+                : AppTheme.border,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onRegister,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+            child: Row(
               children: [
-                Text(
-                  item.description.isEmpty ? category.name : item.description,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontWeight: FontWeight.w600,
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: category.color.withValues(alpha: 0.18),
+                  child: Icon(category.icon, color: category.color, size: 18),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.description.isEmpty
+                            ? category.name
+                            : item.description,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${AppTheme.formatDate(entry.date)} · $status',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: statusColor, fontSize: 12),
+                      ),
+                      if (paid > 0)
+                        Text(
+                          'Pagado ${AppTheme.formatCurrency(paid)} de '
+                          '${AppTheme.formatCurrency(item.amount)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '${AppTheme.formatDate(entry.date)} · $status',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: statusColor, fontSize: 12),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      AppTheme.formatCurrency(
+                        paid > 0 ? entry.remaining : item.amount,
+                      ),
+                      style: const TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    TextButton(
+                      key: Key(
+                        'expected-register-${item.id}-${entry.monthKey}',
+                      ),
+                      onPressed: onRegister,
+                      style: TextButton.styleFrom(
+                        minimumSize: Size.zero,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        entry.isDue ? 'Registrar' : 'Pagar ya',
+                        style: TextStyle(
+                          color: entry.isDue
+                              ? AppTheme.primary
+                              : AppTheme.textSecondary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                AppTheme.formatCurrency(item.amount),
-                style: const TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (entry.isDue)
-                TextButton(
-                  key: Key('expected-register-${item.id}-${entry.monthKey}'),
-                  onPressed: onRegister,
-                  style: TextButton.styleFrom(
-                    minimumSize: Size.zero,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: const Text(
-                    'Registrar',
-                    style: TextStyle(
-                      color: AppTheme.primary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Resultado del diálogo: omitir este mes o registrar con [amount].
-typedef _ExpectedDecision = ({bool skip, double amount});
+/// Resultado del diálogo: cerrar sin más pagos ([skip]) o registrar un pago
+/// de [amount], dándolo por pagado si [close].
+typedef _ExpectedDecision = ({bool skip, double amount, bool close});
 
 class _ConfirmExpectedDialog extends StatefulWidget {
   final ExpectedItem entry;
@@ -227,9 +259,26 @@ class _ConfirmExpectedDialog extends StatefulWidget {
 
 class _ConfirmExpectedDialogState extends State<_ConfirmExpectedDialog> {
   late final TextEditingController _amount = TextEditingController(
-    text: widget.entry.item.amount.toStringAsFixed(2),
+    text: widget.entry.remaining.toStringAsFixed(2),
   );
   String? _error;
+
+  /// Si el usuario tocó el interruptor, manda su elección; si no, se da por
+  /// pagado cuando el monto cubre lo que falta.
+  bool? _closeOverride;
+
+  double get _remaining => widget.entry.remaining;
+
+  double? get _parsedAmount =>
+      double.tryParse(_amount.text.replaceAll(',', '.'));
+
+  bool get _close => _closeOverride ?? (_parsedAmount ?? 0) >= _remaining;
+
+  @override
+  void initState() {
+    super.initState();
+    _amount.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
@@ -238,18 +287,31 @@ class _ConfirmExpectedDialogState extends State<_ConfirmExpectedDialog> {
   }
 
   void _confirm() {
-    final amount = double.tryParse(_amount.text.replaceAll(',', '.'));
+    final amount = _parsedAmount;
     if (amount == null || amount <= 0) {
       setState(() => _error = 'Introduce un importe válido');
       return;
     }
-    Navigator.pop<_ExpectedDecision>(context, (skip: false, amount: amount));
+    Navigator.pop<_ExpectedDecision>(context, (
+      skip: false,
+      amount: amount,
+      close: _close,
+    ));
   }
+
+  void _skip() => Navigator.pop<_ExpectedDecision>(context, (
+    skip: true,
+    amount: 0,
+    close: true,
+  ));
 
   @override
   Widget build(BuildContext context) {
-    final item = widget.entry.item;
+    final entry = widget.entry;
+    final item = entry.item;
     final category = Category.findById(item.categoryId);
+    final paid = entry.paid;
+    final close = _close;
 
     return AlertDialog(
       backgroundColor: AppTheme.cardBg,
@@ -261,9 +323,15 @@ class _ConfirmExpectedDialogState extends State<_ConfirmExpectedDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Confirma el monto real que pagaste.',
-            style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+          Text(
+            paid > 0
+                ? 'Esperado ${AppTheme.formatCurrency(item.amount)} · '
+                      'pagado ${AppTheme.formatCurrency(paid)} · '
+                      'falta ${AppTheme.formatCurrency(_remaining)}'
+                : entry.isDue
+                ? 'Confirma el monto real que pagaste.'
+                : 'Aún no vence. Anota lo que pagas hoy.',
+            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -278,17 +346,36 @@ class _ConfirmExpectedDialogState extends State<_ConfirmExpectedDialog> {
             ),
             onSubmitted: (_) => _confirm(),
           ),
+          const SizedBox(height: 8),
+          SwitchListTile.adaptive(
+            key: const Key('expected-close'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            value: close,
+            onChanged: (value) => setState(() => _closeOverride = value),
+            activeThumbColor: AppTheme.primary,
+            title: const Text(
+              'Dar por pagado',
+              style: TextStyle(color: AppTheme.textPrimary, fontSize: 14),
+            ),
+            subtitle: Text(
+              close
+                  ? 'Deja de aparecer en Por pagar.'
+                  : 'Queda abierto para anotar el resto después.',
+              style: const TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 12,
+              ),
+            ),
+          ),
         ],
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop<_ExpectedDecision>(context, (
-            skip: true,
-            amount: 0,
-          )),
-          child: const Text(
-            'Omitir este mes',
-            style: TextStyle(color: AppTheme.textSecondary),
+          onPressed: _skip,
+          child: Text(
+            paid > 0 ? 'Cerrar sin más pagos' : 'Omitir este mes',
+            style: const TextStyle(color: AppTheme.textSecondary),
           ),
         ),
         TextButton(

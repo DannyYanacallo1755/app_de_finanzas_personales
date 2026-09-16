@@ -122,6 +122,23 @@ void main() {
     expect(app.income, 1000);
   });
 
+  test('dismissing the close stops proposing it without closing', () async {
+    budgets.budgets['2026-08'] = MonthlyBudget(
+      monthKey: '2026-08',
+      income: 1000,
+      totalBudget: 0,
+    );
+    await start();
+    expect(app.pendingCloseMonthKey, '2026-08');
+
+    await app.dismissMonthClose('2026-08');
+
+    expect(app.pendingCloseMonthKey, isNull);
+    expect(budgets.budgets['2026-08']!.closed, isFalse);
+    expect(budgets.budgets['2026-08']!.closeDismissed, isTrue);
+    expect(app.carryOver, 0);
+  });
+
   test('editing an expense of a closed month updates the carry over', () async {
     budgets.budgets['2026-08'] = MonthlyBudget(
       monthKey: '2026-08',

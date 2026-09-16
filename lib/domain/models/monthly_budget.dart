@@ -25,6 +25,10 @@ class MonthlyBudget {
   final DateTime? closedAt;
   final double? closingBalance; // saldo final calculado al cerrar
 
+  /// El usuario decidió no cerrar este mes: no se vuelve a proponer el cierre
+  /// (sigue abierto y puede cerrarse a mano desde el menú).
+  final bool closeDismissed;
+
   MonthlyBudget({
     required this.monthKey,
     this.income = 0.0,
@@ -44,6 +48,7 @@ class MonthlyBudget {
     this.closed = false,
     this.closedAt,
     this.closingBalance,
+    this.closeDismissed = false,
   });
 
   double get totalAssigned => categoryBudgets.values.fold(0.0, (s, v) => s + v);
@@ -74,6 +79,7 @@ class MonthlyBudget {
     'closed': closed,
     'closedAt': closedAt == null ? null : Timestamp.fromDate(closedAt!),
     'closingBalance': closingBalance,
+    'closeDismissed': closeDismissed,
   };
 
   factory MonthlyBudget.fromMap(String monthKey, Map<String, dynamic> data) {
@@ -116,6 +122,7 @@ class MonthlyBudget {
       closed: data['closed'] as bool? ?? false,
       closedAt: (data['closedAt'] as Timestamp?)?.toDate(),
       closingBalance: (data['closingBalance'] as num?)?.toDouble(),
+      closeDismissed: data['closeDismissed'] as bool? ?? false,
     );
   }
 
@@ -137,6 +144,7 @@ class MonthlyBudget {
     bool? closed,
     DateTime? closedAt,
     double? closingBalance,
+    bool? closeDismissed,
   }) {
     return MonthlyBudget(
       monthKey: monthKey,
@@ -157,6 +165,7 @@ class MonthlyBudget {
       closed: closed ?? this.closed,
       closedAt: closedAt ?? this.closedAt,
       closingBalance: closingBalance ?? this.closingBalance,
+      closeDismissed: closeDismissed ?? this.closeDismissed,
     );
   }
 
@@ -188,5 +197,6 @@ class MonthlyBudget {
         closed: closed,
         closedAt: closedAt,
         closingBalance: closingBalance,
+        closeDismissed: closeDismissed,
       );
 }

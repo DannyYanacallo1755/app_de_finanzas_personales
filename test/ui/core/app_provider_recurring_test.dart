@@ -226,6 +226,49 @@ void main() {
     expect(app.expectedItems.map((e) => e.item.id), ['r2']);
   });
 
+  test('a partial payment keeps the entry with what was paid', () async {
+    await app.init();
+    await pumpEventQueue();
+
+    await app.confirmExpected(app.dueExpected.single, 69, close: false);
+    await pumpEventQueue();
+
+    expect(expenses.all.single.amount, 69);
+    expect(app.balance, 931);
+    final entry = app.expectedItems.firstWhere((e) => e.item.id == 'r1');
+    expect(entry.paid, 69);
+    expect(entry.remaining, 431);
+    expect(app.expectedPendingTotal, 461);
+  });
+
+  test('an upcoming item can be paid ahead of its date', () async {
+    await app.init();
+    await pumpEventQueue();
+    final upcoming = app.expectedItems.firstWhere((e) => !e.isDue);
+
+    await app.confirmExpected(upcoming, 30);
+    await pumpEventQueue();
+
+    expect(expenses.all.single.id, 'rec_r2_2026-09');
+    expect(app.expectedItems.map((e) => e.item.id), ['r1']);
+  });
+
+  test('editing or deleting a linked expense updates what was paid', () async {
+    await app.init();
+    await pumpEventQueue();
+    await app.confirmExpected(app.dueExpected.single, 69, close: false);
+    await pumpEventQueue();
+    final payment = expenses.all.single;
+
+    await app.updateExpense(payment, payment.copyWith(amount: 80));
+    await pumpEventQueue();
+    expect(app.expectedItems.firstWhere((e) => e.item.id == 'r1').paid, 80);
+
+    await app.deleteExpense(payment);
+    await pumpEventQueue();
+    expect(app.expectedItems.firstWhere((e) => e.item.id == 'r1').paid, 0);
+  });
+
   test('refreshRecurring picks up newly created items', () async {
     await app.init();
     await pumpEventQueue();

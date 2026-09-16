@@ -155,4 +155,75 @@ void main() {
     expect(find.text(label), findsOneWidget);
     expect(find.textContaining('día 20'), findsNothing);
   });
+
+  testWidgets('dismissing the close warns and leaves the month open', (
+    tester,
+  ) async {
+    final budgets = InMemoryBudgetRepository();
+    final expenses = InMemoryExpenseRepository();
+    DateTime clock() => DateTime(2026, 9, 2);
+    final app = AppProvider(
+      budgets: budgets,
+      expenses: expenses,
+      closing: MonthClosingService(
+        budgets: budgets,
+        expenses: expenses,
+        clock: clock,
+      ),
+      clock: clock,
+    );
+    addTearDown(app.dispose);
+    budgets.budgets['2026-08'] = MonthlyBudget(
+      monthKey: '2026-08',
+      income: 1000,
+      totalBudget: 800,
+    );
+    await app.init();
+    expect(app.pendingCloseMonthKey, '2026-08');
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<BudgetRepository>.value(value: budgets),
+          Provider<ExpenseRepository>.value(value: expenses),
+          Provider<RecurringExpenseRepository>.value(
+            value: InMemoryRecurringExpenseRepository(),
+          ),
+          ChangeNotifierProvider<AppProvider>.value(value: app),
+        ],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => MonthCloseSheet.show(context, '2026-08'),
+                child: const Text('abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('month-close-dismiss')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('no pasará'), findsOneWidget);
+    // Cancelar la advertencia no cambia nada.
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Te sobraron'), findsOneWidget);
+    expect(budgets.budgets['2026-08']!.closeDismissed, isFalse);
+
+    await tester.tap(find.byKey(const Key('month-close-dismiss')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('month-close-dismiss-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Te sobraron'), findsNothing);
+    expect(budgets.budgets['2026-08']!.closed, isFalse);
+    expect(budgets.budgets['2026-08']!.closeDismissed, isTrue);
+    expect(budgets.budgets['2026-09'], isNull);
+    expect(app.pendingCloseMonthKey, isNull);
+  });
 }

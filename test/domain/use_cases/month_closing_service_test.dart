@@ -63,6 +63,41 @@ void main() {
       expect(await service.oldestUnclosedMonthBefore('2026-09'), '2026-07');
     });
 
+    test('skips months whose close was dismissed', () async {
+      budgets.budgets['2026-07'] = MonthlyBudget(
+        monthKey: '2026-07',
+        totalBudget: 0,
+        closeDismissed: true,
+      );
+      budgets.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08',
+        totalBudget: 0,
+      );
+
+      expect(await service.oldestUnclosedMonthBefore('2026-09'), '2026-08');
+    });
+
+    test('dismissClose marks the month and keeps it open', () async {
+      budgets.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08',
+        income: 1000,
+        totalBudget: 0,
+      );
+
+      await service.dismissClose('2026-08');
+
+      expect(budgets.budgets['2026-08']!.closeDismissed, isTrue);
+      expect(budgets.budgets['2026-08']!.closed, isFalse);
+      expect(budgets.budgets['2026-08']!.income, 1000);
+      expect(await service.oldestUnclosedMonthBefore('2026-09'), isNull);
+    });
+
+    test('dismissClose creates the month if it was never configured', () async {
+      await service.dismissClose('2026-08');
+
+      expect(budgets.budgets['2026-08']!.closeDismissed, isTrue);
+    });
+
     test('returns null when every previous month is closed', () async {
       budgets.budgets['2026-08'] = MonthlyBudget(
         monthKey: '2026-08',

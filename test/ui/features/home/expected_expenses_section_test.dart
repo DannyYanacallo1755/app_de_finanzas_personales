@@ -126,6 +126,97 @@ void main() {
     expect(expenses.all, isEmpty);
   });
 
+  testWidgets('pays part now and the rest later', (tester) async {
+    recurring.items['luz'] = RecurringExpense(
+      id: 'luz',
+      amount: 150,
+      categoryId: 'services',
+      description: 'Luz',
+      dayOfMonth: 1,
+      startMonth: key,
+    );
+    await pumpHome(tester);
+
+    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('expected-amount')), '69');
+    await tester.pumpAndSettle();
+    // Un monto menor a lo que falta deja el esperado abierto.
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('expected-close')))
+          .value,
+      isFalse,
+    );
+    await tester.tap(find.byKey(const Key('expected-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(expenses.all.single.amount, 69);
+    expect(find.text('Por pagar'), findsOneWidget);
+    expect(find.textContaining('Pagado \$69.00 de \$150.00'), findsOneWidget);
+
+    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
+    await tester.pumpAndSettle();
+    // Se precarga lo que falta y se da por pagado.
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('expected-amount')))
+          .controller!
+          .text,
+      '81.00',
+    );
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('expected-close')))
+          .value,
+      isTrue,
+    );
+    await tester.tap(find.byKey(const Key('expected-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(expenses.all.map((e) => e.amount).toSet(), {69, 81});
+    expect(find.text('Por pagar'), findsNothing);
+  });
+
+  testWidgets('can close with a partial amount by keeping the switch on', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+
+    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('expected-amount')), '23');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('expected-close')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('expected-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(expenses.all.single.amount, 23);
+    expect(find.text('Por pagar'), findsNothing);
+  });
+
+  testWidgets('closes an entry with partial payments without paying more', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('expected-amount')), '10');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('expected-confirm')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
+    await tester.pumpAndSettle();
+    expect(find.text('Omitir este mes'), findsNothing);
+    await tester.tap(find.text('Cerrar sin más pagos'));
+    await tester.pumpAndSettle();
+
+    expect(expenses.all.single.amount, 10);
+    expect(find.text('Por pagar'), findsNothing);
+  });
+
   testWidgets('shows nothing without expected items', (tester) async {
     recurring.items.clear();
     await pumpHome(tester);
@@ -174,6 +265,28 @@ void main() {
         find.byKey(const Key('expected-register-luz-2026-09')),
         findsOneWidget,
       );
+    });
+
+    testWidgets('an upcoming item can be paid ahead', (tester) async {
+      recurring.items['luz'] = const RecurringExpense(
+        id: 'luz',
+        amount: 25,
+        categoryId: 'services',
+        description: 'Luz',
+        dayOfMonth: 17,
+        startMonth: '2026-09',
+      );
+      await pumpHome(tester, clock: clock);
+
+      expect(find.textContaining('Próximo'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('expected-register-luz-2026-09')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('expected-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(expenses.all.single.amount, 25);
+      expect(expenses.all.single.date, DateTime(2026, 9, 10, 12));
+      expect(find.text('Por pagar'), findsNothing);
     });
 
     testWidgets('says "Vence hoy" using the provider clock', (tester) async {

@@ -14,9 +14,12 @@ void main() {
         closed: true,
         closedAt: DateTime(2026, 9, 1, 10),
         closingBalance: 120.5,
+        closeDismissed: true,
       );
 
       final restored = MonthlyBudget.fromMap('2026-08', original.toMap());
+
+      expect(restored.closeDismissed, isTrue);
 
       expect(restored.carryOver, -50);
       expect(restored.carryOverFrom, '2026-07');
@@ -34,6 +37,7 @@ void main() {
       expect(legacy.carryOver, 0);
       expect(legacy.carryOverFrom, isNull);
       expect(legacy.closed, isFalse);
+      expect(legacy.closeDismissed, isFalse);
       expect(legacy.closingBalance, isNull);
     });
 
@@ -86,6 +90,7 @@ void main() {
         totalBudget: 800,
         carryOver: 450,
         carryOverFrom: '2026-08',
+        closeDismissed: true,
       );
       final edited = MonthlyBudget(
         monthKey: '2026-09',
@@ -101,6 +106,7 @@ void main() {
       expect(merged.additionalIncomes.single.label, 'Freelance');
       expect(merged.carryOver, 450);
       expect(merged.carryOverFrom, '2026-08');
+      expect(merged.closeDismissed, isTrue);
     });
   });
 }

@@ -552,6 +552,46 @@ class _BottomBar extends StatelessWidget {
   final MonthCloseViewModel vm;
   final String nextName;
 
+  Future<void> _dismiss(BuildContext context) async {
+    final monthName = AppTheme.formatMonth(MonthKey.firstDay(vm.monthKey));
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTheme.cardBg,
+        title: Text(
+          '¿No cerrar $monthName?',
+          style: const TextStyle(color: AppTheme.textPrimary),
+        ),
+        content: Text(
+          'El saldo de $monthName no pasará a $nextName y no volveremos a '
+          'proponerte cerrarlo. Podrás cerrarlo cuando quieras desde el '
+          'menú o desde el aviso del mes.',
+          style: const TextStyle(color: AppTheme.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text(
+              'Cancelar',
+              style: TextStyle(color: AppTheme.textSecondary),
+            ),
+          ),
+          TextButton(
+            key: const Key('month-close-dismiss-confirm'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text(
+              'No cerrar',
+              style: TextStyle(color: AppTheme.warning),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final navigator = Navigator.of(context);
+    if (await vm.dismiss() && context.mounted) navigator.pop(false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final balance = vm.summary.balance;
@@ -604,12 +644,30 @@ class _BottomBar extends StatelessWidget {
             ),
           ),
           if (!vm.alreadyClosed)
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text(
-                'Más tarde',
-                style: TextStyle(color: AppTheme.textSecondary),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: vm.closing
+                        ? null
+                        : () => Navigator.of(context).pop(false),
+                    child: const Text(
+                      'Más tarde',
+                      style: TextStyle(color: AppTheme.textSecondary),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: TextButton(
+                    key: const Key('month-close-dismiss'),
+                    onPressed: vm.closing ? null : () => _dismiss(context),
+                    child: const Text(
+                      'No cerrar este mes',
+                      style: TextStyle(color: AppTheme.warning),
+                    ),
+                  ),
+                ),
+              ],
             ),
         ],
       ),

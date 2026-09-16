@@ -145,6 +145,24 @@ class MonthCloseViewModel extends ChangeNotifier {
     }
   }
 
+  /// Deja el mes abierto sin volver a proponer su cierre. Devuelve `false`
+  /// si falló; el motivo queda en [error].
+  Future<bool> dismiss() async {
+    _closing = true;
+    _error = null;
+    _notify();
+    try {
+      await _app.dismissMonthClose(monthKey);
+      return true;
+    } catch (_) {
+      _error = 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.';
+      return false;
+    } finally {
+      _closing = false;
+      _notify();
+    }
+  }
+
   Future<void> _reloadBudget() async {
     _budget = await _budgets.getBudget(monthKey);
     _notify();
