@@ -26,8 +26,7 @@ class _CategoryBarChart extends StatelessWidget {
           final cat = cats[i];
           final budget = provider.budgetForCategory(cat.id);
           final spent = provider.spentByCategory(cat.id);
-          final ratio =
-              budget > 0 ? (spent / budget).clamp(0.0, 1.0) : 0.0;
+          final ratio = budget > 0 ? (spent / budget).clamp(0.0, 1.0) : 0.0;
           final isOver = budget > 0 && spent > budget;
           final pct = budget > 0
               ? '${(spent / budget * 100).toStringAsFixed(0)}%'
@@ -37,8 +36,8 @@ class _CategoryBarChart extends StatelessWidget {
           final Color barColor = isOver
               ? AppTheme.danger
               : ratio > 0.8
-                  ? AppTheme.warning
-                  : cat.color;
+              ? AppTheme.warning
+              : cat.color;
 
           return SizedBox(
             width: barWidth,
@@ -48,7 +47,9 @@ class _CategoryBarChart extends StatelessWidget {
                 Text(
                   budget > 0 ? AppTheme.formatCurrencyCompact(budget) : '',
                   style: const TextStyle(
-                      color: AppTheme.textSecondary, fontSize: 10),
+                    color: AppTheme.textSecondary,
+                    fontSize: 10,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Expanded(
@@ -56,7 +57,9 @@ class _CategoryBarChart extends StatelessWidget {
                     alignment: Alignment.bottomCenter,
                     children: [
                       Positioned.fill(
-                        child: _DashedBar(color: cat.color.withValues(alpha: 0.25)),
+                        child: _DashedBar(
+                          color: cat.color.withValues(alpha: 0.25),
+                        ),
                       ),
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 700),
@@ -104,7 +107,9 @@ class _CategoryBarChart extends StatelessWidget {
                 Text(
                   cat.name,
                   style: const TextStyle(
-                      color: AppTheme.textSecondary, fontSize: 10),
+                    color: AppTheme.textSecondary,
+                    fontSize: 10,
+                  ),
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -144,9 +149,12 @@ class _DashedRectPainter extends CustomPainter {
     const r = 12.0;
 
     final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(
+      ..addRRect(
+        RRect.fromRectAndRadius(
           Rect.fromLTWH(0, 0, size.width, size.height),
-          const Radius.circular(r)));
+          const Radius.circular(r),
+        ),
+      );
 
     for (final metric in path.computeMetrics()) {
       double dist = 0;

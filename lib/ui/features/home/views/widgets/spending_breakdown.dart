@@ -9,11 +9,15 @@ class _SpendingBreakdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Solo categorías con gasto > 0
-    final cats = Category.defaults
-        .where((c) => provider.spentByCategory(c.id) > 0)
-        .toList()
-      ..sort((a, b) => provider.spentByCategory(b.id)
-          .compareTo(provider.spentByCategory(a.id)));
+    final cats =
+        Category.defaults
+            .where((c) => provider.spentByCategory(c.id) > 0)
+            .toList()
+          ..sort(
+            (a, b) => provider
+                .spentByCategory(b.id)
+                .compareTo(provider.spentByCategory(a.id)),
+          );
 
     if (cats.isEmpty) return const SizedBox.shrink();
 
@@ -45,31 +49,47 @@ class _SpendingBreakdown extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Icon + %
-                Row(children: [
-                  Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: cat.color.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: cat.color.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(cat.icon, color: cat.color, size: 13),
                     ),
-                    child: Icon(cat.icon, color: cat.color, size: 13),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${pct.toStringAsFixed(0)}%',
-                    style: TextStyle(color: cat.color.withValues(alpha: 0.7), fontSize: 10, fontWeight: FontWeight.bold),
-                  ),
-                ]),
+                    const Spacer(),
+                    Text(
+                      '${pct.toStringAsFixed(0)}%',
+                      style: TextStyle(
+                        color: cat.color.withValues(alpha: 0.7),
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
                 const Spacer(),
                 // Importe gastado
                 Text(
                   AppTheme.formatCurrencyCompact(spent),
-                  style: TextStyle(color: cat.color, fontSize: 15, fontWeight: FontWeight.bold, letterSpacing: -0.5),
+                  style: TextStyle(
+                    color: cat.color,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -0.5,
+                  ),
                 ),
                 const SizedBox(height: 2),
-                Text(cat.name,
-                    style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10),
-                    overflow: TextOverflow.ellipsis),
+                Text(
+                  cat.name,
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 10,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 7),
                 // Mini barra de proporción
                 ClipRRect(
@@ -78,7 +98,9 @@ class _SpendingBreakdown extends StatelessWidget {
                     value: barRatio,
                     minHeight: 3,
                     backgroundColor: cat.color.withValues(alpha: 0.12),
-                    valueColor: AlwaysStoppedAnimation<Color>(cat.color.withValues(alpha: 0.7)),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      cat.color.withValues(alpha: 0.7),
+                    ),
                   ),
                 ),
               ],
