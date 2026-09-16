@@ -15,15 +15,16 @@ import '../../../fakes/in_memory_repositories.dart';
 
 class _FailingSaveRepository extends InMemoryRecurringExpenseRepository {
   @override
-  Future<void> save(RecurringExpense item) async =>
-      throw StateError('offline');
+  Future<void> save(RecurringExpense item) async => throw StateError('offline');
 }
 
 void main() {
   setUpAll(() => initializeDateFormatting('es_ES'));
 
   Future<void> pumpScreen(
-      WidgetTester tester, InMemoryRecurringExpenseRepository recurring) async {
+    WidgetTester tester,
+    InMemoryRecurringExpenseRepository recurring,
+  ) async {
     tester.view.physicalSize = const Size(1236, 2745);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -34,25 +35,30 @@ void main() {
       budgets: budgets,
       expenses: expenses,
       closing: MonthClosingService(budgets: budgets, expenses: expenses),
-      expected:
-          ExpectedExpenseService(recurring: recurring, expenses: expenses),
+      expected: ExpectedExpenseService(
+        recurring: recurring,
+        expenses: expenses,
+      ),
     );
     addTearDown(app.dispose);
 
-    await tester.pumpWidget(MultiProvider(
-      providers: [
-        Provider<RecurringExpenseRepository>.value(value: recurring),
-        ChangeNotifierProvider<AppProvider>.value(value: app),
-      ],
-      child: const MaterialApp(home: RecurringExpensesScreen()),
-    ));
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<RecurringExpenseRepository>.value(value: recurring),
+          ChangeNotifierProvider<AppProvider>.value(value: app),
+        ],
+        child: const MaterialApp(home: RecurringExpensesScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
   group('date picker range', () {
     test('goes from the first day of last month to two years ahead', () {
-      final range =
-          RecurringExpensesScreen.datePickerRange(DateTime(2026, 1, 15, 18));
+      final range = RecurringExpensesScreen.datePickerRange(
+        DateTime(2026, 1, 15, 18),
+      );
 
       expect(range.first, DateTime(2025, 12, 1));
       expect(range.last, DateTime(2028, 1, 15));
@@ -62,19 +68,24 @@ void main() {
       final first = DateTime(2026, 8, 1);
       final last = DateTime(2028, 9, 15);
 
-      expect(RecurringExpensesScreen.clampDate(DateTime(2025, 3, 2), first, last),
-          first);
-      expect(RecurringExpensesScreen.clampDate(DateTime(2030, 1, 1), first, last),
-          last);
       expect(
-          RecurringExpensesScreen.clampDate(
-              DateTime(2026, 9, 20), first, last),
-          DateTime(2026, 9, 20));
+        RecurringExpensesScreen.clampDate(DateTime(2025, 3, 2), first, last),
+        first,
+      );
+      expect(
+        RecurringExpensesScreen.clampDate(DateTime(2030, 1, 1), first, last),
+        last,
+      );
+      expect(
+        RecurringExpensesScreen.clampDate(DateTime(2026, 9, 20), first, last),
+        DateTime(2026, 9, 20),
+      );
     });
   });
 
-  testWidgets('editing an old one-time item opens the date picker',
-      (tester) async {
+  testWidgets('editing an old one-time item opens the date picker', (
+    tester,
+  ) async {
     final recurring = InMemoryRecurringExpenseRepository();
     final old = DateTime(DateTime.now().year - 1, 1, 10);
     recurring.items['r1'] = RecurringExpense(
@@ -92,10 +103,12 @@ void main() {
     await tester.pumpAndSettle();
     // El campo sigue mostrando la fecha guardada aunque quede fuera del rango.
     expect(
-        find.descendant(
-            of: find.byKey(const Key('expected-date')),
-            matching: find.text(AppTheme.formatDate(old))),
-        findsOneWidget);
+      find.descendant(
+        of: find.byKey(const Key('expected-date')),
+        matching: find.text(AppTheme.formatDate(old)),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('expected-date')));
     await tester.pumpAndSettle();
@@ -119,7 +132,10 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
 
-    expect(find.text('No se pudo guardar. Inténtalo de nuevo.'), findsOneWidget);
+    expect(
+      find.text('No se pudo guardar. Inténtalo de nuevo.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('creates a recurring expense from the form', (tester) async {
@@ -134,18 +150,22 @@ void main() {
       budgets: budgets,
       expenses: expenses,
       closing: MonthClosingService(budgets: budgets, expenses: expenses),
-      expected:
-          ExpectedExpenseService(recurring: recurring, expenses: expenses),
+      expected: ExpectedExpenseService(
+        recurring: recurring,
+        expenses: expenses,
+      ),
     );
     addTearDown(app.dispose);
 
-    await tester.pumpWidget(MultiProvider(
-      providers: [
-        Provider<RecurringExpenseRepository>.value(value: recurring),
-        ChangeNotifierProvider<AppProvider>.value(value: app),
-      ],
-      child: const MaterialApp(home: RecurringExpensesScreen()),
-    ));
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<RecurringExpenseRepository>.value(value: recurring),
+          ChangeNotifierProvider<AppProvider>.value(value: app),
+        ],
+        child: const MaterialApp(home: RecurringExpensesScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Gastos esperados'), findsOneWidget);
     expect(find.text('Sin gastos esperados'), findsOneWidget);
@@ -154,7 +174,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('recurring-amount')), '500');
     await tester.enterText(
-        find.byKey(const Key('recurring-description')), 'Arriendo');
+      find.byKey(const Key('recurring-description')),
+      'Arriendo',
+    );
     await tester.tap(find.byKey(const Key('recurring-save')));
     await tester.pumpAndSettle();
 
@@ -164,8 +186,9 @@ void main() {
     expect(find.textContaining('Cada mes'), findsOneWidget);
   });
 
-  testWidgets('creates a one-time expected expense with today by default',
-      (tester) async {
+  testWidgets('creates a one-time expected expense with today by default', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1236, 2745);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -177,25 +200,31 @@ void main() {
       budgets: budgets,
       expenses: expenses,
       closing: MonthClosingService(budgets: budgets, expenses: expenses),
-      expected:
-          ExpectedExpenseService(recurring: recurring, expenses: expenses),
+      expected: ExpectedExpenseService(
+        recurring: recurring,
+        expenses: expenses,
+      ),
     );
     addTearDown(app.dispose);
 
-    await tester.pumpWidget(MultiProvider(
-      providers: [
-        Provider<RecurringExpenseRepository>.value(value: recurring),
-        ChangeNotifierProvider<AppProvider>.value(value: app),
-      ],
-      child: const MaterialApp(home: RecurringExpensesScreen()),
-    ));
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<RecurringExpenseRepository>.value(value: recurring),
+          ChangeNotifierProvider<AppProvider>.value(value: app),
+        ],
+        child: const MaterialApp(home: RecurringExpensesScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('recurring-add')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('recurring-amount')), '120');
     await tester.enterText(
-        find.byKey(const Key('recurring-description')), 'Dentista');
+      find.byKey(const Key('recurring-description')),
+      'Dentista',
+    );
     await tester.tap(find.byKey(const Key('repeat-once')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('expected-date')), findsOneWidget);
