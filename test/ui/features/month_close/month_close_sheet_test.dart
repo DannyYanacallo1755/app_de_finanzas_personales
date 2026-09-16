@@ -18,8 +18,7 @@ import '../../../fakes/in_memory_repositories.dart';
 void main() {
   setUpAll(() => initializeDateFormatting('es_ES'));
 
-  testWidgets('shows the leftover and carries it when closing',
-      (tester) async {
+  testWidgets('shows the leftover and carries it when closing', (tester) async {
     final budgets = InMemoryBudgetRepository();
     final expenses = InMemoryExpenseRepository();
     DateTime clock() => DateTime(2026, 9, 2);
@@ -27,39 +26,50 @@ void main() {
       budgets: budgets,
       expenses: expenses,
       closing: MonthClosingService(
-          budgets: budgets, expenses: expenses, clock: clock),
+        budgets: budgets,
+        expenses: expenses,
+        clock: clock,
+      ),
       clock: clock,
     );
     addTearDown(app.dispose);
-    budgets.budgets['2026-08'] =
-        MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 800);
-    await expenses.add(Expense(
-      id: '',
-      amount: 550,
-      categoryId: 'food',
-      description: 'Súper',
-      date: DateTime(2026, 8, 10),
-    ));
+    budgets.budgets['2026-08'] = MonthlyBudget(
+      monthKey: '2026-08',
+      income: 1000,
+      totalBudget: 800,
+    );
+    await expenses.add(
+      Expense(
+        id: '',
+        amount: 550,
+        categoryId: 'food',
+        description: 'Súper',
+        date: DateTime(2026, 8, 10),
+      ),
+    );
 
-    await tester.pumpWidget(MultiProvider(
-      providers: [
-        Provider<BudgetRepository>.value(value: budgets),
-        Provider<ExpenseRepository>.value(value: expenses),
-        Provider<RecurringExpenseRepository>.value(
-            value: InMemoryRecurringExpenseRepository()),
-        ChangeNotifierProvider<AppProvider>.value(value: app),
-      ],
-      child: MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () => MonthCloseSheet.show(context, '2026-08'),
-              child: const Text('abrir'),
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<BudgetRepository>.value(value: budgets),
+          Provider<ExpenseRepository>.value(value: expenses),
+          Provider<RecurringExpenseRepository>.value(
+            value: InMemoryRecurringExpenseRepository(),
+          ),
+          ChangeNotifierProvider<AppProvider>.value(value: app),
+        ],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => MonthCloseSheet.show(context, '2026-08'),
+                child: const Text('abrir'),
+              ),
             ),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
 
@@ -80,8 +90,9 @@ void main() {
     expect(budgets.budgets['2026-09']!.income, 1000);
   });
 
-  testWidgets('upcoming one-time expected expense shows its date',
-      (tester) async {
+  testWidgets('upcoming one-time expected expense shows its date', (
+    tester,
+  ) async {
     final budgets = InMemoryBudgetRepository();
     final expenses = InMemoryExpenseRepository();
     final recurring = InMemoryRecurringExpenseRepository();
@@ -90,12 +101,18 @@ void main() {
       budgets: budgets,
       expenses: expenses,
       closing: MonthClosingService(
-          budgets: budgets, expenses: expenses, clock: clock),
+        budgets: budgets,
+        expenses: expenses,
+        clock: clock,
+      ),
       clock: clock,
     );
     addTearDown(app.dispose);
-    budgets.budgets['2026-08'] =
-        MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 800);
+    budgets.budgets['2026-08'] = MonthlyBudget(
+      monthKey: '2026-08',
+      income: 1000,
+      totalBudget: 800,
+    );
     recurring.items['d1'] = RecurringExpense(
       id: 'd1',
       amount: 120,
@@ -106,24 +123,26 @@ void main() {
       onDate: DateTime(2026, 9, 20),
     );
 
-    await tester.pumpWidget(MultiProvider(
-      providers: [
-        Provider<BudgetRepository>.value(value: budgets),
-        Provider<ExpenseRepository>.value(value: expenses),
-        Provider<RecurringExpenseRepository>.value(value: recurring),
-        ChangeNotifierProvider<AppProvider>.value(value: app),
-      ],
-      child: MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () => MonthCloseSheet.show(context, '2026-08'),
-              child: const Text('abrir'),
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<BudgetRepository>.value(value: budgets),
+          Provider<ExpenseRepository>.value(value: expenses),
+          Provider<RecurringExpenseRepository>.value(value: recurring),
+          ChangeNotifierProvider<AppProvider>.value(value: app),
+        ],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => MonthCloseSheet.show(context, '2026-08'),
+                child: const Text('abrir'),
+              ),
             ),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
 

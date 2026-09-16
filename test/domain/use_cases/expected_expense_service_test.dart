@@ -12,19 +12,18 @@ RecurringExpense _item({
   String? startMonth = '2026-09',
   DateTime? onDate,
   String? lastGeneratedMonth,
-}) =>
-    RecurringExpense(
-      id: id,
-      amount: 500,
-      categoryId: 'home',
-      description: 'Arriendo',
-      dayOfMonth: day,
-      paymentMethod: PaymentMethod.bank,
-      active: active,
-      startMonth: startMonth,
-      onDate: onDate,
-      lastGeneratedMonth: lastGeneratedMonth,
-    );
+}) => RecurringExpense(
+  id: id,
+  amount: 500,
+  categoryId: 'home',
+  description: 'Arriendo',
+  dayOfMonth: day,
+  paymentMethod: PaymentMethod.bank,
+  active: active,
+  startMonth: startMonth,
+  onDate: onDate,
+  lastGeneratedMonth: lastGeneratedMonth,
+);
 
 void main() {
   late InMemoryRecurringExpenseRepository recurring;
@@ -41,35 +40,48 @@ void main() {
     test('marks due items up to today and sorts by date', () async {
       recurring.items['r1'] = _item(id: 'r1', day: 20);
       recurring.items['r2'] = _item(id: 'r2', day: 10);
-      recurring.items['r3'] =
-          _item(id: 'r3', startMonth: null, onDate: DateTime(2026, 9, 3));
+      recurring.items['r3'] = _item(
+        id: 'r3',
+        startMonth: null,
+        onDate: DateTime(2026, 9, 3),
+      );
 
-      final pending =
-          await service.pendingFor('2026-09', DateTime(2026, 9, 10, 0, 5));
+      final pending = await service.pendingFor(
+        '2026-09',
+        DateTime(2026, 9, 10, 0, 5),
+      );
 
       expect(pending.map((e) => e.item.id), ['r3', 'r2', 'r1']);
       expect(pending.map((e) => e.isDue), [true, true, false]);
       expect(pending.first.date, DateTime(2026, 9, 3, 9));
     });
 
-    test('excludes paused, already registered and one-time of other months',
-        () async {
-      recurring.items['r1'] = _item(id: 'r1', active: false);
-      recurring.items['r2'] = _item(id: 'r2', lastGeneratedMonth: '2026-09');
-      recurring.items['r3'] =
-          _item(id: 'r3', startMonth: null, onDate: DateTime(2026, 10, 3));
-      recurring.items['r4'] = _item(id: 'r4', startMonth: '2026-10');
+    test(
+      'excludes paused, already registered and one-time of other months',
+      () async {
+        recurring.items['r1'] = _item(id: 'r1', active: false);
+        recurring.items['r2'] = _item(id: 'r2', lastGeneratedMonth: '2026-09');
+        recurring.items['r3'] = _item(
+          id: 'r3',
+          startMonth: null,
+          onDate: DateTime(2026, 10, 3),
+        );
+        recurring.items['r4'] = _item(id: 'r4', startMonth: '2026-10');
 
-      expect(await service.pendingFor('2026-09', DateTime(2026, 9, 30)),
-          isEmpty);
-    });
+        expect(
+          await service.pendingFor('2026-09', DateTime(2026, 9, 30)),
+          isEmpty,
+        );
+      },
+    );
 
-    test('lists an unpaid monthly item of the previous month as due',
-        () async {
+    test('lists an unpaid monthly item of the previous month as due', () async {
       recurring.items['r1'] = _item(id: 'r1', day: 20, startMonth: '2026-06');
 
-      final pending =
-          await service.pendingFor('2026-09', DateTime(2026, 9, 10));
+      final pending = await service.pendingFor(
+        '2026-09',
+        DateTime(2026, 9, 10),
+      );
 
       expect(pending.map((e) => e.monthKey), ['2026-08', '2026-09']);
       expect(pending.map((e) => e.isDue), [true, false]);
@@ -78,41 +90,55 @@ void main() {
     });
 
     test('lists an unpaid one-time item dated last month', () async {
-      recurring.items['r1'] =
-          _item(id: 'r1', startMonth: null, onDate: DateTime(2026, 8, 25));
+      recurring.items['r1'] = _item(
+        id: 'r1',
+        startMonth: null,
+        onDate: DateTime(2026, 8, 25),
+      );
 
-      final pending =
-          await service.pendingFor('2026-09', DateTime(2026, 9, 1));
+      final pending = await service.pendingFor('2026-09', DateTime(2026, 9, 1));
 
       expect(pending.single.monthKey, '2026-08');
       expect(pending.single.isDue, isTrue);
       expect(pending.single.date, DateTime(2026, 8, 25, 9));
     });
 
-    test('hides the previous month once it was registered or skipped',
-        () async {
-      recurring.items['r1'] = _item(
-          id: 'r1', startMonth: '2026-08', lastGeneratedMonth: '2026-08');
-      recurring.items['r2'] = _item(
+    test(
+      'hides the previous month once it was registered or skipped',
+      () async {
+        recurring.items['r1'] = _item(
+          id: 'r1',
+          startMonth: '2026-08',
+          lastGeneratedMonth: '2026-08',
+        );
+        recurring.items['r2'] = _item(
           id: 'r2',
           startMonth: null,
           onDate: DateTime(2026, 8, 25),
-          lastGeneratedMonth: '2026-08');
+          lastGeneratedMonth: '2026-08',
+        );
 
-      final pending =
-          await service.pendingFor('2026-09', DateTime(2026, 9, 10));
+        final pending = await service.pendingFor(
+          '2026-09',
+          DateTime(2026, 9, 10),
+        );
 
-      expect(pending.map((e) => '${e.item.id}@${e.monthKey}'),
-          ['r1@2026-09']);
-    });
+        expect(pending.map((e) => '${e.item.id}@${e.monthKey}'), [
+          'r1@2026-09',
+        ]);
+      },
+    );
   });
 
   group('confirm', () {
     test('registers the given amount and marks the month', () async {
       recurring.items['r1'] = _item();
 
-      final expense = await service
-          .confirm(recurring.items['r1']!, '2026-09', amount: 480.5);
+      final expense = await service.confirm(
+        recurring.items['r1']!,
+        '2026-09',
+        amount: 480.5,
+      );
 
       final saved = expenses.all.single;
       expect(expense.id, 'rec_r1_2026-09');
@@ -123,35 +149,51 @@ void main() {
       expect(saved.paymentMethod, PaymentMethod.bank);
       expect(saved.categoryId, 'home');
       expect(recurring.items['r1']!.lastGeneratedMonth, '2026-09');
-      expect(await service.pendingFor('2026-09', DateTime(2026, 9, 10)),
-          isEmpty);
+      expect(
+        await service.pendingFor('2026-09', DateTime(2026, 9, 10)),
+        isEmpty,
+      );
     });
 
     test('uses the given date when provided', () async {
       recurring.items['r1'] = _item();
 
-      await service.confirm(recurring.items['r1']!, '2026-09',
-          amount: 500, date: DateTime(2026, 9, 7, 18));
+      await service.confirm(
+        recurring.items['r1']!,
+        '2026-09',
+        amount: 500,
+        date: DateTime(2026, 9, 7, 18),
+      );
 
       expect(expenses.all.single.date, DateTime(2026, 9, 7, 18));
     });
 
-    test('confirming a previous-month entry registers it in that month',
-        () async {
-      recurring.items['r1'] = _item(id: 'r1', day: 20, startMonth: '2026-08');
-      final overdue =
-          (await service.pendingFor('2026-09', DateTime(2026, 9, 10))).first;
+    test(
+      'confirming a previous-month entry registers it in that month',
+      () async {
+        recurring.items['r1'] = _item(id: 'r1', day: 20, startMonth: '2026-08');
+        final overdue = (await service.pendingFor(
+          '2026-09',
+          DateTime(2026, 9, 10),
+        )).first;
 
-      final expense =
-          await service.confirm(overdue.item, overdue.monthKey, amount: 500);
+        final expense = await service.confirm(
+          overdue.item,
+          overdue.monthKey,
+          amount: 500,
+        );
 
-      expect(expense.id, 'rec_r1_2026-08');
-      expect(expenses.all.single.date, DateTime(2026, 8, 20, 9));
-      expect(
-          (await service.pendingFor('2026-09', DateTime(2026, 9, 10)))
-              .map((e) => e.monthKey),
-          ['2026-09']);
-    });
+        expect(expense.id, 'rec_r1_2026-08');
+        expect(expenses.all.single.date, DateTime(2026, 8, 20, 9));
+        expect(
+          (await service.pendingFor(
+            '2026-09',
+            DateTime(2026, 9, 10),
+          )).map((e) => e.monthKey),
+          ['2026-09'],
+        );
+      },
+    );
 
     test('confirming twice does not duplicate', () async {
       final item = _item();
@@ -172,7 +214,6 @@ void main() {
 
     expect(expenses.all, isEmpty);
     expect(recurring.items['r1']!.lastGeneratedMonth, '2026-09');
-    expect(
-        await service.pendingFor('2026-09', DateTime(2026, 9, 10)), isEmpty);
+    expect(await service.pendingFor('2026-09', DateTime(2026, 9, 10)), isEmpty);
   });
 }

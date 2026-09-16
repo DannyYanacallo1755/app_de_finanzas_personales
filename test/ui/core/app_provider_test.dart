@@ -22,12 +22,12 @@ class _GatedBudgetRepository extends InMemoryBudgetRepository {
 }
 
 Expense _expense(double amount, DateTime date) => Expense(
-      id: '',
-      amount: amount,
-      categoryId: 'food',
-      description: '',
-      date: date,
-    );
+  id: '',
+  amount: amount,
+  categoryId: 'food',
+  description: '',
+  date: date,
+);
 
 void main() {
   late _GatedBudgetRepository budgets;
@@ -42,7 +42,10 @@ void main() {
       budgets: budgets,
       expenses: expenses,
       closing: MonthClosingService(
-          budgets: budgets, expenses: expenses, clock: clock),
+        budgets: budgets,
+        expenses: expenses,
+        clock: clock,
+      ),
       clock: clock,
     );
   });
@@ -56,7 +59,11 @@ void main() {
 
   test('balance includes the carry over of the month', () async {
     budgets.budgets['2026-09'] = MonthlyBudget(
-        monthKey: '2026-09', income: 1000, totalBudget: 0, carryOver: 450);
+      monthKey: '2026-09',
+      income: 1000,
+      totalBudget: 0,
+      carryOver: 450,
+    );
     await expenses.add(_expense(200, DateTime(2026, 9, 3)));
 
     await start();
@@ -68,10 +75,14 @@ void main() {
   });
 
   test('switching months quickly keeps the last selected month', () async {
-    budgets.budgets['2026-08'] =
-        MonthlyBudget(monthKey: '2026-08', totalBudget: 800);
-    budgets.budgets['2026-07'] =
-        MonthlyBudget(monthKey: '2026-07', totalBudget: 700);
+    budgets.budgets['2026-08'] = MonthlyBudget(
+      monthKey: '2026-08',
+      totalBudget: 800,
+    );
+    budgets.budgets['2026-07'] = MonthlyBudget(
+      monthKey: '2026-07',
+      totalBudget: 700,
+    );
     await start();
 
     budgets.gates['2026-08'] = Completer<void>();
@@ -95,8 +106,11 @@ void main() {
   });
 
   test('detects and closes the pending previous month', () async {
-    budgets.budgets['2026-08'] =
-        MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 0);
+    budgets.budgets['2026-08'] = MonthlyBudget(
+      monthKey: '2026-08',
+      income: 1000,
+      totalBudget: 0,
+    );
     await expenses.add(_expense(600, DateTime(2026, 8, 20)));
     await start();
     expect(app.pendingCloseMonthKey, '2026-08');
@@ -108,10 +122,12 @@ void main() {
     expect(app.income, 1000);
   });
 
-  test('editing an expense of a closed month updates the carry over',
-      () async {
-    budgets.budgets['2026-08'] =
-        MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 0);
+  test('editing an expense of a closed month updates the carry over', () async {
+    budgets.budgets['2026-08'] = MonthlyBudget(
+      monthKey: '2026-08',
+      income: 1000,
+      totalBudget: 0,
+    );
     await expenses.add(_expense(600, DateTime(2026, 8, 20)));
     await start();
     await app.closeMonth('2026-08', copyConfig: true);
@@ -122,18 +138,25 @@ void main() {
     expect(app.carryOver, 300);
   });
 
-  test('adding an extra income to a closed month raises the carry over',
-      () async {
-    budgets.budgets['2026-08'] =
-        MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 0);
-    await start();
-    await app.closeMonth('2026-08', copyConfig: false);
+  test(
+    'adding an extra income to a closed month raises the carry over',
+    () async {
+      budgets.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08',
+        income: 1000,
+        totalBudget: 0,
+      );
+      await start();
+      await app.closeMonth('2026-08', copyConfig: false);
 
-    await app.addAdditionalIncome(
-        '2026-08', AdditionalIncome(label: 'Reembolso', amount: 25));
+      await app.addAdditionalIncome(
+        '2026-08',
+        AdditionalIncome(label: 'Reembolso', amount: 25),
+      );
 
-    expect(app.carryOver, 1025);
-  });
+      expect(app.carryOver, 1025);
+    },
+  );
 
   test('saving the budget config keeps the carry over', () async {
     budgets.budgets['2026-09'] = MonthlyBudget(
@@ -146,7 +169,8 @@ void main() {
     await start();
 
     await app.saveBudgetConfig(
-        MonthlyBudget(monthKey: '2026-09', income: 2000, totalBudget: 900));
+      MonthlyBudget(monthKey: '2026-09', income: 2000, totalBudget: 900),
+    );
 
     expect(app.budget?.income, 2000);
     expect(app.carryOver, 450);
@@ -161,22 +185,26 @@ void main() {
       splitIncome: true,
       totalBudget: 0,
     );
-    await expenses.add(Expense(
-      id: '',
-      amount: 50,
-      categoryId: 'food',
-      description: '',
-      date: DateTime(2026, 9, 2),
-      paymentMethod: PaymentMethod.cash,
-    ));
-    await expenses.add(Expense(
-      id: '',
-      amount: 200,
-      categoryId: 'home',
-      description: '',
-      date: DateTime(2026, 9, 3),
-      paymentMethod: PaymentMethod.bank,
-    ));
+    await expenses.add(
+      Expense(
+        id: '',
+        amount: 50,
+        categoryId: 'food',
+        description: '',
+        date: DateTime(2026, 9, 2),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+    await expenses.add(
+      Expense(
+        id: '',
+        amount: 200,
+        categoryId: 'home',
+        description: '',
+        date: DateTime(2026, 9, 3),
+        paymentMethod: PaymentMethod.bank,
+      ),
+    );
 
     await start();
 

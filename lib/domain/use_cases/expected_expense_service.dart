@@ -19,8 +19,8 @@ class ExpectedExpenseService {
   ExpectedExpenseService({
     required RecurringExpenseRepository recurring,
     required ExpenseRepository expenses,
-  })  : _recurring = recurring,
-        _expenses = expenses;
+  }) : _recurring = recurring,
+       _expenses = expenses;
 
   final RecurringExpenseRepository _recurring;
   final ExpenseRepository _expenses;

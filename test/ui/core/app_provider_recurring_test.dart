@@ -64,13 +64,21 @@ void main() {
       budgets: budgets,
       expenses: expenses,
       closing: MonthClosingService(
-          budgets: budgets, expenses: expenses, clock: clock),
-      expected:
-          ExpectedExpenseService(recurring: recurring, expenses: expenses),
+        budgets: budgets,
+        expenses: expenses,
+        clock: clock,
+      ),
+      expected: ExpectedExpenseService(
+        recurring: recurring,
+        expenses: expenses,
+      ),
       clock: clock,
     );
-    budgets.budgets['2026-09'] =
-        MonthlyBudget(monthKey: '2026-09', income: 1000, totalBudget: 0);
+    budgets.budgets['2026-09'] = MonthlyBudget(
+      monthKey: '2026-09',
+      income: 1000,
+      totalBudget: 0,
+    );
     recurring.items['r1'] = _item('r1', 'Arriendo', 500, 5);
     recurring.items['r2'] = _item('r2', 'Internet', 30, 20);
   });
@@ -86,16 +94,20 @@ void main() {
     expect(recurring.items['r1']!.lastGeneratedMonth, isNull);
   });
 
-  test('expectedItems lists due and upcoming items of the current month',
-      () async {
-    await app.init();
-    await pumpEventQueue();
+  test(
+    'expectedItems lists due and upcoming items of the current month',
+    () async {
+      await app.init();
+      await pumpEventQueue();
 
-    expect(app.expectedItems.map((e) => e.item.description),
-        ['Arriendo', 'Internet']);
-    expect(app.dueExpected.single.item.description, 'Arriendo');
-    expect(app.expectedPendingTotal, 530);
-  });
+      expect(app.expectedItems.map((e) => e.item.description), [
+        'Arriendo',
+        'Internet',
+      ]);
+      expect(app.dueExpected.single.item.description, 'Arriendo');
+      expect(app.expectedPendingTotal, 530);
+    },
+  );
 
   test('expectedItems is empty on past months', () async {
     await app.init();
@@ -125,45 +137,51 @@ void main() {
     expect(app.today, DateTime(2026, 9, 10));
   });
 
-  test('confirmExpected on a previous-month entry updates that month',
-      () async {
-    recurring.items.remove('r2');
-    recurring.items['r1'] = const RecurringExpense(
-      id: 'r1',
-      amount: 500,
-      categoryId: 'home',
-      description: 'Arriendo',
-      dayOfMonth: 5,
-      startMonth: '2026-08',
-    );
-    budgets.budgets['2026-08'] = MonthlyBudget(
+  test(
+    'confirmExpected on a previous-month entry updates that month',
+    () async {
+      recurring.items.remove('r2');
+      recurring.items['r1'] = const RecurringExpense(
+        id: 'r1',
+        amount: 500,
+        categoryId: 'home',
+        description: 'Arriendo',
+        dayOfMonth: 5,
+        startMonth: '2026-08',
+      );
+      budgets.budgets['2026-08'] = MonthlyBudget(
         monthKey: '2026-08',
         income: 1000,
         totalBudget: 0,
         closed: true,
-        closingBalance: 1000);
-    budgets.budgets['2026-09'] = MonthlyBudget(
+        closingBalance: 1000,
+      );
+      budgets.budgets['2026-09'] = MonthlyBudget(
         monthKey: '2026-09',
         income: 1000,
         totalBudget: 0,
         carryOver: 1000,
-        carryOverFrom: '2026-08');
-    await app.init();
-    await pumpEventQueue();
-    expect(app.balance, 2000);
+        carryOverFrom: '2026-08',
+      );
+      await app.init();
+      await pumpEventQueue();
+      expect(app.balance, 2000);
 
-    final overdue =
-        app.expectedItems.firstWhere((e) => e.monthKey == '2026-08');
-    await app.confirmExpected(overdue, 450);
-    await pumpEventQueue();
+      final overdue = app.expectedItems.firstWhere(
+        (e) => e.monthKey == '2026-08',
+      );
+      await app.confirmExpected(overdue, 450);
+      await pumpEventQueue();
 
-    expect(expenses.all.single.id, 'rec_r1_2026-08');
-    expect((await expenses.getMonth('2026-08')).single.amount, 450);
-    expect(budgets.budgets['2026-08']!.closingBalance, 550);
-    expect(app.balance, 1550);
-    expect(app.expectedItems.map((e) => '${e.item.id}@${e.monthKey}'),
-        ['r1@2026-09']);
-  });
+      expect(expenses.all.single.id, 'rec_r1_2026-08');
+      expect((await expenses.getMonth('2026-08')).single.amount, 450);
+      expect(budgets.budgets['2026-08']!.closingBalance, 550);
+      expect(app.balance, 1550);
+      expect(app.expectedItems.map((e) => '${e.item.id}@${e.monthKey}'), [
+        'r1@2026-09',
+      ]);
+    },
+  );
 
   test('confirmExpected does not throw when propagation fails', () async {
     await app.init();
@@ -176,24 +194,26 @@ void main() {
     expect(app.expectedItems.map((e) => e.item.id), ['r2']);
   });
 
-  test('confirmExpected removes the entry before propagation finishes',
-      () async {
-    await app.init();
-    await pumpEventQueue();
-    final gate = budgets.readGate = Completer<void>();
+  test(
+    'confirmExpected removes the entry before propagation finishes',
+    () async {
+      await app.init();
+      await pumpEventQueue();
+      final gate = budgets.readGate = Completer<void>();
 
-    var done = false;
-    final pending = app
-        .confirmExpected(app.dueExpected.single, 480)
-        .whenComplete(() => done = true);
-    await pumpEventQueue();
+      var done = false;
+      final pending = app
+          .confirmExpected(app.dueExpected.single, 480)
+          .whenComplete(() => done = true);
+      await pumpEventQueue();
 
-    expect(done, isFalse);
-    expect(app.expectedItems.map((e) => e.item.id), ['r2']);
+      expect(done, isFalse);
+      expect(app.expectedItems.map((e) => e.item.id), ['r2']);
 
-    gate.complete();
-    await pending;
-  });
+      gate.complete();
+      await pending;
+    },
+  );
 
   test('skipExpected removes the item without an expense', () async {
     await app.init();
@@ -213,8 +233,11 @@ void main() {
 
     await app.refreshRecurring();
 
-    expect(app.expectedItems.map((e) => e.item.description),
-        ['Gimnasio', 'Arriendo', 'Internet']);
+    expect(app.expectedItems.map((e) => e.item.description), [
+      'Gimnasio',
+      'Arriendo',
+      'Internet',
+    ]);
     expect(expenses.all, isEmpty);
   });
 
@@ -225,7 +248,10 @@ void main() {
         budgets: budgets,
         expenses: expenses,
         closing: MonthClosingService(
-            budgets: budgets, expenses: expenses, clock: clock),
+          budgets: budgets,
+          expenses: expenses,
+          clock: clock,
+        ),
         expected: ExpectedExpenseService(recurring: repo, expenses: expenses),
         clock: clock,
       );
@@ -233,17 +259,19 @@ void main() {
       return provider;
     }
 
-    test('init finishes loading even if loading expected items throws',
-        () async {
-      final provider = buildWith(_ThrowingRecurringRepository());
+    test(
+      'init finishes loading even if loading expected items throws',
+      () async {
+        final provider = buildWith(_ThrowingRecurringRepository());
 
-      await provider.init();
-      await pumpEventQueue();
+        await provider.init();
+        await pumpEventQueue();
 
-      expect(provider.loading, isFalse);
-      expect(provider.budget?.income, 1000);
-      expect(provider.expectedItems, isEmpty);
-    });
+        expect(provider.loading, isFalse);
+        expect(provider.budget?.income, 1000);
+        expect(provider.expectedItems, isEmpty);
+      },
+    );
 
     test('init does not wait for expected items', () async {
       final provider = buildWith(_NeverRecurringRepository());

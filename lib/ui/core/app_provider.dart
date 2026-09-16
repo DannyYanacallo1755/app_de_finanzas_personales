@@ -19,11 +19,11 @@ class AppProvider extends ChangeNotifier {
     required MonthClosingService closing,
     ExpectedExpenseService? expected,
     DateTime Function()? clock,
-  })  : _budgets = budgets,
-        _expensesRepo = expenses,
-        _closing = closing,
-        _expected = expected,
-        _clock = clock ?? DateTime.now {
+  }) : _budgets = budgets,
+       _expensesRepo = expenses,
+       _closing = closing,
+       _expected = expected,
+       _clock = clock ?? DateTime.now {
     final now = _clock();
     _selectedMonth = DateTime(now.year, now.month);
   }
@@ -70,7 +70,10 @@ class AppProvider extends ChangeNotifier {
   // ─── Saldo ────────────────────────────────────────────────────────────────
 
   MonthSummary get summary => MonthSummary.from(
-      monthKey: monthKey, budget: _budget, expenses: _expenses);
+    monthKey: monthKey,
+    budget: _budget,
+    expenses: _expenses,
+  );
 
   double get carryOver => _budget?.carryOver ?? 0.0;
 
@@ -116,8 +119,7 @@ class AppProvider extends ChangeNotifier {
 
   // ─── Totals ──────────────────────────────────────────────────────────────
 
-  double get totalSpent =>
-      _expenses.fold(0.0, (sum, e) => sum + e.amount);
+  double get totalSpent => _expenses.fold(0.0, (sum, e) => sum + e.amount);
 
   double get totalBudget => _budget?.totalBudget ?? 0.0;
 
@@ -131,10 +133,9 @@ class AppProvider extends ChangeNotifier {
 
   // ─── Per category ────────────────────────────────────────────────────────
 
-  double spentByCategory(String categoryId) =>
-      _expenses
-          .where((e) => e.categoryId == categoryId)
-          .fold(0.0, (s, e) => s + e.amount);
+  double spentByCategory(String categoryId) => _expenses
+      .where((e) => e.categoryId == categoryId)
+      .fold(0.0, (s, e) => s + e.amount);
 
   double budgetForCategory(String categoryId) =>
       _budget?.categoryBudgets[categoryId] ?? 0.0;
@@ -171,9 +172,11 @@ class AppProvider extends ChangeNotifier {
       .fold(0.0, (s, e) => s + e.amount);
 
   double spentByCategoryInFortnight(String categoryId, int f) => _expenses
-      .where((e) =>
-          e.categoryId == categoryId &&
-          (f == 1 ? e.date.day <= 15 : e.date.day > 15))
+      .where(
+        (e) =>
+            e.categoryId == categoryId &&
+            (f == 1 ? e.date.day <= 15 : e.date.day > 15),
+      )
       .fold(0.0, (s, e) => s + e.amount);
 
   double fortnightBudget(int f) =>
@@ -222,8 +225,10 @@ class AppProvider extends ChangeNotifier {
     try {
       await _afterMonthChanged(entry.monthKey);
     } catch (e) {
-      debugPrint('No se pudieron recalcular los saldos de '
-          '${entry.monthKey}: $e');
+      debugPrint(
+        'No se pudieron recalcular los saldos de '
+        '${entry.monthKey}: $e',
+      );
     } finally {
       await refreshRecurring();
     }
@@ -250,8 +255,9 @@ class AppProvider extends ChangeNotifier {
 
   Future<void> refreshPendingClose() async {
     try {
-      _pendingCloseMonthKey =
-          await _closing.oldestUnclosedMonthBefore(MonthKey.of(_clock()));
+      _pendingCloseMonthKey = await _closing.oldestUnclosedMonthBefore(
+        MonthKey.of(_clock()),
+      );
     } catch (e) {
       debugPrint('No se pudo revisar el cierre pendiente: $e');
     }
@@ -282,17 +288,19 @@ class AppProvider extends ChangeNotifier {
     }
     if (generation != _loadGeneration) return;
     _budget = budget;
-    _expensesSub = _expensesRepo.watchMonth(key).listen(
-      (list) {
-        _expenses = list;
-        _loading = false;
-        notifyListeners();
-      },
-      onError: (Object _) {
-        _loading = false;
-        notifyListeners();
-      },
-    );
+    _expensesSub = _expensesRepo
+        .watchMonth(key)
+        .listen(
+          (list) {
+            _expenses = list;
+            _loading = false;
+            notifyListeners();
+          },
+          onError: (Object _) {
+            _loading = false;
+            notifyListeners();
+          },
+        );
   }
 
   Future<void> changeMonth(DateTime month) async {
@@ -306,17 +314,20 @@ class AppProvider extends ChangeNotifier {
   /// estado de cierre del mes.
   Future<void> saveBudgetConfig(MonthlyBudget config) async {
     final key = config.monthKey;
-    final stored = await _budgets.getBudget(key) ??
+    final stored =
+        await _budgets.getBudget(key) ??
         MonthlyBudget(monthKey: key, totalBudget: 0);
     await _budgets.saveBudget(stored.withConfigFrom(config));
     await _afterMonthChanged(key);
   }
 
   Future<void> addAdditionalIncome(String key, AdditionalIncome income) async {
-    final stored = await _budgets.getBudget(key) ??
+    final stored =
+        await _budgets.getBudget(key) ??
         MonthlyBudget(monthKey: key, totalBudget: 0);
-    await _budgets.saveBudget(stored.copyWith(
-        additionalIncomes: [...stored.additionalIncomes, income]));
+    await _budgets.saveBudget(
+      stored.copyWith(additionalIncomes: [...stored.additionalIncomes, income]),
+    );
     await _afterMonthChanged(key);
   }
 
@@ -335,9 +346,10 @@ class AppProvider extends ChangeNotifier {
 
   Future<void> updateExpense(Expense previous, Expense updated) async {
     await _expensesRepo.update(updated);
-    final keys = {MonthKey.of(previous.date), MonthKey.of(updated.date)}
-        .toList()
-      ..sort();
+    final keys = {
+      MonthKey.of(previous.date),
+      MonthKey.of(updated.date),
+    }.toList()..sort();
     for (final key in keys) {
       await _afterMonthChanged(key);
     }

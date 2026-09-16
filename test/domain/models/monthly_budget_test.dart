@@ -49,33 +49,35 @@ void main() {
       expect(budget.available, 1650);
     });
 
-    test('asTemplateFor copies config but not extras, carry over or closing',
-        () {
-      final august = MonthlyBudget(
-        monthKey: '2026-08',
-        income: 1000,
-        additionalIncomes: [AdditionalIncome(label: 'Bono', amount: 200)],
-        totalBudget: 800,
-        useCategoryBudgets: true,
-        categoryBudgets: {'food': 300},
-        carryOver: 100,
-        carryOverFrom: '2026-07',
-        closed: true,
-        closingBalance: 450,
-      );
+    test(
+      'asTemplateFor copies config but not extras, carry over or closing',
+      () {
+        final august = MonthlyBudget(
+          monthKey: '2026-08',
+          income: 1000,
+          additionalIncomes: [AdditionalIncome(label: 'Bono', amount: 200)],
+          totalBudget: 800,
+          useCategoryBudgets: true,
+          categoryBudgets: {'food': 300},
+          carryOver: 100,
+          carryOverFrom: '2026-07',
+          closed: true,
+          closingBalance: 450,
+        );
 
-      final september = august.asTemplateFor('2026-09');
+        final september = august.asTemplateFor('2026-09');
 
-      expect(september.monthKey, '2026-09');
-      expect(september.income, 1000);
-      expect(september.totalBudget, 800);
-      expect(september.categoryBudgets, {'food': 300});
-      expect(september.additionalIncomes, isEmpty);
-      expect(september.carryOver, 0);
-      expect(september.carryOverFrom, isNull);
-      expect(september.closed, isFalse);
-      expect(september.closingBalance, isNull);
-    });
+        expect(september.monthKey, '2026-09');
+        expect(september.income, 1000);
+        expect(september.totalBudget, 800);
+        expect(september.categoryBudgets, {'food': 300});
+        expect(september.additionalIncomes, isEmpty);
+        expect(september.carryOver, 0);
+        expect(september.carryOverFrom, isNull);
+        expect(september.closed, isFalse);
+        expect(september.closingBalance, isNull);
+      },
+    );
 
     test('withConfigFrom takes edited config and keeps month state', () {
       final stored = MonthlyBudget(

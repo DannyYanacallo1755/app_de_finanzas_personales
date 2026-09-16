@@ -68,22 +68,22 @@ class MonthCloseViewModel extends ChangeNotifier {
     expenses: _monthExpenses,
   );
 
-  static const _loadError =
-      'No se pudo cargar el resumen. Revisa tu conexión.';
+  static const _loadError = 'No se pudo cargar el resumen. Revisa tu conexión.';
 
   Future<void> load() async {
     try {
       _nextMonthExists = await _budgets.getBudget(nextMonthKey) != null;
       // Solo se anuncian si el mes siguiente es el actual o uno futuro, y
       // sin los que ya se registraron u omitieron en ese mes.
-      final showUpcoming =
-          nextMonthKey.compareTo(MonthKey.of(_clock())) >= 0;
+      final showUpcoming = nextMonthKey.compareTo(MonthKey.of(_clock())) >= 0;
       _upcomingRecurring = showUpcoming
           ? (await _recurring.getAll())
-              .where((item) =>
-                  item.appliesTo(nextMonthKey) &&
-                  !item.isGeneratedFor(nextMonthKey))
-              .toList()
+                .where(
+                  (item) =>
+                      item.appliesTo(nextMonthKey) &&
+                      !item.isGeneratedFor(nextMonthKey),
+                )
+                .toList()
           : const [];
       await _reloadBudget();
     } catch (e) {
@@ -92,17 +92,19 @@ class MonthCloseViewModel extends ChangeNotifier {
       return;
     }
     if (_disposed) return;
-    _sub = _expenses.watchMonth(monthKey).listen(
-      (list) {
-        _monthExpenses = list;
-        _loading = false;
-        _notify();
-      },
-      onError: (Object e) {
-        debugPrint('No se pudieron leer los gastos de $monthKey: $e');
-        _failLoad();
-      },
-    );
+    _sub = _expenses
+        .watchMonth(monthKey)
+        .listen(
+          (list) {
+            _monthExpenses = list;
+            _loading = false;
+            _notify();
+          },
+          onError: (Object e) {
+            debugPrint('No se pudieron leer los gastos de $monthKey: $e');
+            _failLoad();
+          },
+        );
   }
 
   void _failLoad() {

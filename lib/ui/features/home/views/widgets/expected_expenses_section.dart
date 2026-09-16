@@ -22,8 +22,11 @@ class _ExpectedExpensesSection extends StatelessWidget {
       }
     } catch (e) {
       debugPrint('No se pudo registrar el gasto esperado: $e');
-      messenger.showSnackBar(const SnackBar(
-          content: Text('No se pudo registrar. Inténtalo de nuevo.')));
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo registrar. Inténtalo de nuevo.'),
+        ),
+      );
     }
   }
 
@@ -48,19 +51,25 @@ class _ExpectedExpensesSection extends StatelessWidget {
             child: Row(
               children: [
                 const Expanded(
-                  child: Text('Por pagar',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: AppTheme.textPrimary,
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold)),
+                  child: Text(
+                    'Por pagar',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
-                Text(AppTheme.formatCurrency(provider.expectedPendingTotal),
-                    style: const TextStyle(
-                        color: AppTheme.textSecondary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600)),
+                Text(
+                  AppTheme.formatCurrency(provider.expectedPendingTotal),
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ],
             ),
           ),
@@ -97,7 +106,8 @@ class _ExpectedTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final item = entry.item;
     final category = Category.findById(item.categoryId);
-    final isToday = entry.date.year == today.year &&
+    final isToday =
+        entry.date.year == today.year &&
         entry.date.month == today.month &&
         entry.date.day == today.day;
     final String status;
@@ -120,9 +130,10 @@ class _ExpectedTile extends StatelessWidget {
         color: AppTheme.cardBg,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-            color: entry.isDue
-                ? statusColor.withValues(alpha: 0.35)
-                : AppTheme.border),
+          color: entry.isDue
+              ? statusColor.withValues(alpha: 0.35)
+              : AppTheme.border,
+        ),
       ),
       child: Row(
         children: [
@@ -141,8 +152,9 @@ class _ExpectedTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontWeight: FontWeight.w600),
+                    color: AppTheme.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -158,24 +170,33 @@ class _ExpectedTile extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(AppTheme.formatCurrency(item.amount),
-                  style: const TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontWeight: FontWeight.w600)),
+              Text(
+                AppTheme.formatCurrency(item.amount),
+                style: const TextStyle(
+                  color: AppTheme.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               if (entry.isDue)
                 TextButton(
                   key: Key('expected-register-${item.id}-${entry.monthKey}'),
                   onPressed: onRegister,
                   style: TextButton.styleFrom(
-                      minimumSize: Size.zero,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                  child: const Text('Registrar',
-                      style: TextStyle(
-                          color: AppTheme.primary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold)),
+                    minimumSize: Size.zero,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text(
+                    'Registrar',
+                    style: TextStyle(
+                      color: AppTheme.primary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -193,11 +214,12 @@ class _ConfirmExpectedDialog extends StatefulWidget {
   const _ConfirmExpectedDialog({required this.entry});
 
   static Future<_ExpectedDecision?> show(
-          BuildContext context, ExpectedItem entry) =>
-      showDialog<_ExpectedDecision>(
-        context: context,
-        builder: (_) => _ConfirmExpectedDialog(entry: entry),
-      );
+    BuildContext context,
+    ExpectedItem entry,
+  ) => showDialog<_ExpectedDecision>(
+    context: context,
+    builder: (_) => _ConfirmExpectedDialog(entry: entry),
+  );
 
   @override
   State<_ConfirmExpectedDialog> createState() => _ConfirmExpectedDialogState();
@@ -205,7 +227,8 @@ class _ConfirmExpectedDialog extends StatefulWidget {
 
 class _ConfirmExpectedDialogState extends State<_ConfirmExpectedDialog> {
   late final TextEditingController _amount = TextEditingController(
-      text: widget.entry.item.amount.toStringAsFixed(2));
+    text: widget.entry.item.amount.toStringAsFixed(2),
+  );
   String? _error;
 
   @override
@@ -238,15 +261,16 @@ class _ConfirmExpectedDialogState extends State<_ConfirmExpectedDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Confirma el monto real que pagaste.',
-              style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
+          const Text(
+            'Confirma el monto real que pagaste.',
+            style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+          ),
           const SizedBox(height: 12),
           TextField(
             key: const Key('expected-amount'),
             controller: _amount,
             autofocus: true,
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
               labelText: 'Monto',
               prefixText: r'$ ',
@@ -258,17 +282,25 @@ class _ConfirmExpectedDialogState extends State<_ConfirmExpectedDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop<_ExpectedDecision>(
-              context, (skip: true, amount: 0)),
-          child: const Text('Omitir este mes',
-              style: TextStyle(color: AppTheme.textSecondary)),
+          onPressed: () => Navigator.pop<_ExpectedDecision>(context, (
+            skip: true,
+            amount: 0,
+          )),
+          child: const Text(
+            'Omitir este mes',
+            style: TextStyle(color: AppTheme.textSecondary),
+          ),
         ),
         TextButton(
           key: const Key('expected-confirm'),
           onPressed: _confirm,
-          child: const Text('Registrar',
-              style: TextStyle(
-                  color: AppTheme.primary, fontWeight: FontWeight.bold)),
+          child: const Text(
+            'Registrar',
+            style: TextStyle(
+              color: AppTheme.primary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ),
       ],
     );

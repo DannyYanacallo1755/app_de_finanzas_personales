@@ -7,12 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../fakes/in_memory_repositories.dart';
 
 Expense _expense(double amount, DateTime date) => Expense(
-      id: '',
-      amount: amount,
-      categoryId: 'food',
-      description: '',
-      date: date,
-    );
+  id: '',
+  amount: amount,
+  categoryId: 'food',
+  description: '',
+  date: date,
+);
 
 /// Registra cada llamada a `saveBudgets`.
 class _RecordingBudgetRepository extends InMemoryBudgetRepository {
@@ -42,37 +42,51 @@ void main() {
 
   group('oldestUnclosedMonthBefore', () {
     test('returns the oldest open month before the current one', () async {
-      budgets.budgets['2026-06'] =
-          MonthlyBudget(monthKey: '2026-06', totalBudget: 0, closed: true);
-      budgets.budgets['2026-07'] =
-          MonthlyBudget(monthKey: '2026-07', totalBudget: 0);
-      budgets.budgets['2026-08'] =
-          MonthlyBudget(monthKey: '2026-08', totalBudget: 0);
-      budgets.budgets['2026-09'] =
-          MonthlyBudget(monthKey: '2026-09', totalBudget: 0);
+      budgets.budgets['2026-06'] = MonthlyBudget(
+        monthKey: '2026-06',
+        totalBudget: 0,
+        closed: true,
+      );
+      budgets.budgets['2026-07'] = MonthlyBudget(
+        monthKey: '2026-07',
+        totalBudget: 0,
+      );
+      budgets.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08',
+        totalBudget: 0,
+      );
+      budgets.budgets['2026-09'] = MonthlyBudget(
+        monthKey: '2026-09',
+        totalBudget: 0,
+      );
 
       expect(await service.oldestUnclosedMonthBefore('2026-09'), '2026-07');
     });
 
     test('returns null when every previous month is closed', () async {
-      budgets.budgets['2026-08'] =
-          MonthlyBudget(monthKey: '2026-08', totalBudget: 0, closed: true);
+      budgets.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08',
+        totalBudget: 0,
+        closed: true,
+      );
 
       expect(await service.oldestUnclosedMonthBefore('2026-09'), isNull);
     });
   });
 
   group('closeMonth', () {
-    test('closeMonth saves the closed month and next month together',
-        () async {
+    test('closeMonth saves the closed month and next month together', () async {
       final recording = _RecordingBudgetRepository();
       final closing = MonthClosingService(
         budgets: recording,
         expenses: expenses,
         clock: () => DateTime(2026, 9, 1, 8),
       );
-      recording.budgets['2026-08'] =
-          MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 0);
+      recording.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08',
+        income: 1000,
+        totalBudget: 0,
+      );
 
       await closing.closeMonth('2026-08', copyConfig: true);
 
@@ -113,8 +127,11 @@ void main() {
     });
 
     test('starts from scratch and carries a negative balance', () async {
-      budgets.budgets['2026-08'] =
-          MonthlyBudget(monthKey: '2026-08', income: 500, totalBudget: 400);
+      budgets.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08',
+        income: 500,
+        totalBudget: 400,
+      );
       await expenses.add(_expense(550, DateTime(2026, 8, 20)));
 
       await service.closeMonth('2026-08', copyConfig: false);
@@ -126,10 +143,16 @@ void main() {
     });
 
     test('keeps the config of a next month that already exists', () async {
-      budgets.budgets['2026-08'] =
-          MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 0);
-      budgets.budgets['2026-09'] =
-          MonthlyBudget(monthKey: '2026-09', income: 1500, totalBudget: 900);
+      budgets.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08',
+        income: 1000,
+        totalBudget: 0,
+      );
+      budgets.budgets['2026-09'] = MonthlyBudget(
+        monthKey: '2026-09',
+        income: 1500,
+        totalBudget: 900,
+      );
       await expenses.add(_expense(550, DateTime(2026, 8, 3)));
 
       await service.closeMonth('2026-08', copyConfig: false);
@@ -142,7 +165,11 @@ void main() {
 
     test('balance accumulates the carry over received', () async {
       budgets.budgets['2026-08'] = MonthlyBudget(
-          monthKey: '2026-08', income: 1000, totalBudget: 0, carryOver: 100);
+        monthKey: '2026-08',
+        income: 1000,
+        totalBudget: 0,
+        carryOver: 100,
+      );
       await expenses.add(_expense(750, DateTime(2026, 8, 3)));
 
       await service.closeMonth('2026-08', copyConfig: true);
@@ -151,8 +178,11 @@ void main() {
     });
 
     test('refreshes a later month that was already closed', () async {
-      budgets.budgets['2026-08'] =
-          MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 0);
+      budgets.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08',
+        income: 1000,
+        totalBudget: 0,
+      );
       budgets.budgets['2026-09'] = MonthlyBudget(
         monthKey: '2026-09',
         income: 1000,
@@ -179,8 +209,11 @@ void main() {
 
   group('propagateFrom', () {
     test('updates the next month after editing a closed month', () async {
-      budgets.budgets['2026-08'] =
-          MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 0);
+      budgets.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08',
+        income: 1000,
+        totalBudget: 0,
+      );
       await expenses.add(_expense(550, DateTime(2026, 8, 3)));
       await service.closeMonth('2026-08', copyConfig: true);
 
@@ -192,10 +225,16 @@ void main() {
     });
 
     test('chains through consecutive closed months', () async {
-      budgets.budgets['2026-07'] =
-          MonthlyBudget(monthKey: '2026-07', income: 1000, totalBudget: 0);
-      budgets.budgets['2026-08'] =
-          MonthlyBudget(monthKey: '2026-08', income: 1000, totalBudget: 0);
+      budgets.budgets['2026-07'] = MonthlyBudget(
+        monthKey: '2026-07',
+        income: 1000,
+        totalBudget: 0,
+      );
+      budgets.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08',
+        income: 1000,
+        totalBudget: 0,
+      );
       await expenses.add(_expense(750, DateTime(2026, 8, 3)));
       await service.closeMonth('2026-07', copyConfig: false);
       await service.closeMonth('2026-08', copyConfig: false);
@@ -210,8 +249,11 @@ void main() {
     });
 
     test('does nothing for an open month', () async {
-      budgets.budgets['2026-09'] =
-          MonthlyBudget(monthKey: '2026-09', income: 1000, totalBudget: 0);
+      budgets.budgets['2026-09'] = MonthlyBudget(
+        monthKey: '2026-09',
+        income: 1000,
+        totalBudget: 0,
+      );
 
       await service.propagateFrom('2026-09');
 

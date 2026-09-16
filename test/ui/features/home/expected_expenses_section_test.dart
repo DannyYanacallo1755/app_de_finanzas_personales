@@ -22,8 +22,10 @@ void main() {
   late InMemoryExpenseRepository expenses;
   late InMemoryRecurringExpenseRepository recurring;
 
-  Future<AppProvider> pumpHome(WidgetTester tester,
-      {DateTime Function()? clock}) async {
+  Future<AppProvider> pumpHome(
+    WidgetTester tester, {
+    DateTime Function()? clock,
+  }) async {
     tester.view.physicalSize = const Size(1236, 2745);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -32,23 +34,30 @@ void main() {
       budgets: budgets,
       expenses: expenses,
       closing: MonthClosingService(
-          budgets: budgets, expenses: expenses, clock: clock),
-      expected:
-          ExpectedExpenseService(recurring: recurring, expenses: expenses),
+        budgets: budgets,
+        expenses: expenses,
+        clock: clock,
+      ),
+      expected: ExpectedExpenseService(
+        recurring: recurring,
+        expenses: expenses,
+      ),
       clock: clock,
     );
     addTearDown(app.dispose);
     await app.init();
 
-    await tester.pumpWidget(MultiProvider(
-      providers: [
-        Provider<BudgetRepository>.value(value: budgets),
-        Provider<ExpenseRepository>.value(value: expenses),
-        Provider<RecurringExpenseRepository>.value(value: recurring),
-        ChangeNotifierProvider<AppProvider>.value(value: app),
-      ],
-      child: const MaterialApp(home: HomeScreen()),
-    ));
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<BudgetRepository>.value(value: budgets),
+          Provider<ExpenseRepository>.value(value: expenses),
+          Provider<RecurringExpenseRepository>.value(value: recurring),
+          ChangeNotifierProvider<AppProvider>.value(value: app),
+        ],
+        child: const MaterialApp(home: HomeScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
     return app;
   }
@@ -60,8 +69,11 @@ void main() {
     budgets = InMemoryBudgetRepository();
     expenses = InMemoryExpenseRepository();
     recurring = InMemoryRecurringExpenseRepository();
-    budgets.budgets[key] =
-        MonthlyBudget(monthKey: key, income: 1000, totalBudget: 0);
+    budgets.budgets[key] = MonthlyBudget(
+      monthKey: key,
+      income: 1000,
+      totalBudget: 0,
+    );
     recurring.items['luz'] = RecurringExpense(
       id: 'luz',
       amount: 25,
@@ -72,8 +84,9 @@ void main() {
     );
   });
 
-  testWidgets('registers a due expected expense with the confirmed amount',
-      (tester) async {
+  testWidgets('registers a due expected expense with the confirmed amount', (
+    tester,
+  ) async {
     await pumpHome(tester);
 
     expect(find.text('Por pagar'), findsOneWidget);
@@ -124,12 +137,16 @@ void main() {
     DateTime clock() => DateTime(2026, 9, 10, 12);
 
     setUp(() {
-      budgets.budgets['2026-09'] =
-          MonthlyBudget(monthKey: '2026-09', income: 1000, totalBudget: 0);
+      budgets.budgets['2026-09'] = MonthlyBudget(
+        monthKey: '2026-09',
+        income: 1000,
+        totalBudget: 0,
+      );
     });
 
-    testWidgets('lists last month unpaid as overdue and registers it there',
-        (tester) async {
+    testWidgets('lists last month unpaid as overdue and registers it there', (
+      tester,
+    ) async {
       recurring.items['luz'] = const RecurringExpense(
         id: 'luz',
         amount: 25,
@@ -149,10 +166,14 @@ void main() {
 
       expect(expenses.all.single.id, 'rec_luz_2026-08');
       expect(expenses.all.single.date.month, 8);
-      expect(find.byKey(const Key('expected-register-luz-2026-08')),
-          findsNothing);
-      expect(find.byKey(const Key('expected-register-luz-2026-09')),
-          findsOneWidget);
+      expect(
+        find.byKey(const Key('expected-register-luz-2026-08')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('expected-register-luz-2026-09')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('says "Vence hoy" using the provider clock', (tester) async {
@@ -171,8 +192,7 @@ void main() {
     });
   });
 
-  testWidgets('reloads expected expenses when the app resumes',
-      (tester) async {
+  testWidgets('reloads expected expenses when the app resumes', (tester) async {
     await pumpHome(tester);
     recurring.items['agua'] = RecurringExpense(
       id: 'agua',

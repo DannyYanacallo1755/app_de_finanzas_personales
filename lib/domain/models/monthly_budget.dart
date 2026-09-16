@@ -14,9 +14,12 @@ class MonthlyBudget {
   final Map<String, double> categoryBudgets;
   final bool splitByFortnight;
   final Map<String, double> fortnightBudgets; // '1' y '2'
-  final Map<String, double> categoryBudgetsF1; // presupuesto por cat — 1ª quincena
-  final Map<String, double> categoryBudgetsF2; // presupuesto por cat — 2ª quincena
-  final double carryOver; // saldo que viene del mes anterior (puede ser negativo)
+  final Map<String, double>
+  categoryBudgetsF1; // presupuesto por cat — 1ª quincena
+  final Map<String, double>
+  categoryBudgetsF2; // presupuesto por cat — 2ª quincena
+  final double
+  carryOver; // saldo que viene del mes anterior (puede ser negativo)
   final String? carryOverFrom; // monthKey del que viene carryOver
   final bool closed;
   final DateTime? closedAt;
@@ -43,8 +46,7 @@ class MonthlyBudget {
     this.closingBalance,
   });
 
-  double get totalAssigned =>
-      categoryBudgets.values.fold(0.0, (s, v) => s + v);
+  double get totalAssigned => categoryBudgets.values.fold(0.0, (s, v) => s + v);
 
   double get totalAdditionalIncome =>
       additionalIncomes.fold(0.0, (s, e) => s + e.amount);
@@ -55,24 +57,24 @@ class MonthlyBudget {
   double get available => carryOver + totalIncome;
 
   Map<String, dynamic> toMap() => {
-        'income': income,
-        'incomeCash': incomeCash,
-        'incomeBank': incomeBank,
-        'splitIncome': splitIncome,
-        'additionalIncomes': additionalIncomes.map((e) => e.toMap()).toList(),
-        'totalBudget': totalBudget,
-        'useCategoryBudgets': useCategoryBudgets,
-        'categoryBudgets': categoryBudgets,
-        'splitByFortnight': splitByFortnight,
-        'fortnightBudgets': fortnightBudgets,
-        'categoryBudgetsF1': categoryBudgetsF1,
-        'categoryBudgetsF2': categoryBudgetsF2,
-        'carryOver': carryOver,
-        'carryOverFrom': carryOverFrom,
-        'closed': closed,
-        'closedAt': closedAt == null ? null : Timestamp.fromDate(closedAt!),
-        'closingBalance': closingBalance,
-      };
+    'income': income,
+    'incomeCash': incomeCash,
+    'incomeBank': incomeBank,
+    'splitIncome': splitIncome,
+    'additionalIncomes': additionalIncomes.map((e) => e.toMap()).toList(),
+    'totalBudget': totalBudget,
+    'useCategoryBudgets': useCategoryBudgets,
+    'categoryBudgets': categoryBudgets,
+    'splitByFortnight': splitByFortnight,
+    'fortnightBudgets': fortnightBudgets,
+    'categoryBudgetsF1': categoryBudgetsF1,
+    'categoryBudgetsF2': categoryBudgetsF2,
+    'carryOver': carryOver,
+    'carryOverFrom': carryOverFrom,
+    'closed': closed,
+    'closedAt': closedAt == null ? null : Timestamp.fromDate(closedAt!),
+    'closingBalance': closingBalance,
+  };
 
   factory MonthlyBudget.fromMap(String monthKey, Map<String, dynamic> data) {
     return MonthlyBudget(
@@ -81,30 +83,34 @@ class MonthlyBudget {
       incomeCash: (data['incomeCash'] as num?)?.toDouble() ?? 0.0,
       incomeBank: (data['incomeBank'] as num?)?.toDouble() ?? 0.0,
       splitIncome: data['splitIncome'] as bool? ?? false,
-      additionalIncomes: (data['additionalIncomes'] as List<dynamic>?)
-              ?.map((e) =>
-                  AdditionalIncome.fromMap(e as Map<String, dynamic>))
+      additionalIncomes:
+          (data['additionalIncomes'] as List<dynamic>?)
+              ?.map((e) => AdditionalIncome.fromMap(e as Map<String, dynamic>))
               .toList() ??
           [],
       totalBudget: (data['totalBudget'] as num?)?.toDouble() ?? 0.0,
       useCategoryBudgets: data['useCategoryBudgets'] as bool? ?? false,
       categoryBudgets:
-          (data['categoryBudgets'] as Map<String, dynamic>?)
-                  ?.map((k, v) => MapEntry(k, (v as num).toDouble())) ??
-              {},
+          (data['categoryBudgets'] as Map<String, dynamic>?)?.map(
+            (k, v) => MapEntry(k, (v as num).toDouble()),
+          ) ??
+          {},
       splitByFortnight: data['splitByFortnight'] as bool? ?? false,
       fortnightBudgets:
-          (data['fortnightBudgets'] as Map<String, dynamic>?)
-                  ?.map((k, v) => MapEntry(k, (v as num).toDouble())) ??
-              {},
+          (data['fortnightBudgets'] as Map<String, dynamic>?)?.map(
+            (k, v) => MapEntry(k, (v as num).toDouble()),
+          ) ??
+          {},
       categoryBudgetsF1:
-          (data['categoryBudgetsF1'] as Map<String, dynamic>?)
-                  ?.map((k, v) => MapEntry(k, (v as num).toDouble())) ??
-              {},
+          (data['categoryBudgetsF1'] as Map<String, dynamic>?)?.map(
+            (k, v) => MapEntry(k, (v as num).toDouble()),
+          ) ??
+          {},
       categoryBudgetsF2:
-          (data['categoryBudgetsF2'] as Map<String, dynamic>?)
-                  ?.map((k, v) => MapEntry(k, (v as num).toDouble())) ??
-              {},
+          (data['categoryBudgetsF2'] as Map<String, dynamic>?)?.map(
+            (k, v) => MapEntry(k, (v as num).toDouble()),
+          ) ??
+          {},
       carryOver: (data['carryOver'] as num?)?.toDouble() ?? 0.0,
       carryOverFrom: data['carryOverFrom'] as String?,
       closed: data['closed'] as bool? ?? false,
@@ -157,29 +163,30 @@ class MonthlyBudget {
   /// Configuración reutilizable en otro mes: sin ingresos extra, sin saldo
   /// arrastrado y sin estado de cierre.
   MonthlyBudget asTemplateFor(String otherMonthKey) => MonthlyBudget(
-        monthKey: otherMonthKey,
-        income: income,
-        incomeCash: incomeCash,
-        incomeBank: incomeBank,
-        splitIncome: splitIncome,
-        totalBudget: totalBudget,
-        useCategoryBudgets: useCategoryBudgets,
-        categoryBudgets: Map.of(categoryBudgets),
-        splitByFortnight: splitByFortnight,
-        fortnightBudgets: Map.of(fortnightBudgets),
-        categoryBudgetsF1: Map.of(categoryBudgetsF1),
-        categoryBudgetsF2: Map.of(categoryBudgetsF2),
-      );
+    monthKey: otherMonthKey,
+    income: income,
+    incomeCash: incomeCash,
+    incomeBank: incomeBank,
+    splitIncome: splitIncome,
+    totalBudget: totalBudget,
+    useCategoryBudgets: useCategoryBudgets,
+    categoryBudgets: Map.of(categoryBudgets),
+    splitByFortnight: splitByFortnight,
+    fortnightBudgets: Map.of(fortnightBudgets),
+    categoryBudgetsF1: Map.of(categoryBudgetsF1),
+    categoryBudgetsF2: Map.of(categoryBudgetsF2),
+  );
 
   /// Aplica la configuración editada en pantalla conservando el estado del
   /// mes (saldo arrastrado y cierre), que la pantalla de configuración no conoce.
-  MonthlyBudget withConfigFrom(MonthlyBudget config) =>
-      config.asTemplateFor(monthKey).copyWith(
-            additionalIncomes: config.additionalIncomes,
-            carryOver: carryOver,
-            carryOverFrom: carryOverFrom,
-            closed: closed,
-            closedAt: closedAt,
-            closingBalance: closingBalance,
-          );
+  MonthlyBudget withConfigFrom(MonthlyBudget config) => config
+      .asTemplateFor(monthKey)
+      .copyWith(
+        additionalIncomes: config.additionalIncomes,
+        carryOver: carryOver,
+        carryOverFrom: carryOverFrom,
+        closed: closed,
+        closedAt: closedAt,
+        closingBalance: closingBalance,
+      );
 }
