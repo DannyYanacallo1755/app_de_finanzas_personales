@@ -269,6 +269,20 @@ void main() {
     expect(app.expectedItems.firstWhere((e) => e.item.id == 'r1').paid, 0);
   });
 
+  test('reopenExpected brings a closed entry back', () async {
+    await app.init();
+    await pumpEventQueue();
+    final entry = app.dueExpected.single;
+    await app.skipExpected(entry);
+    await pumpEventQueue();
+    expect(app.expectedItems.map((e) => e.item.id), ['r2']);
+
+    await app.reopenExpected(entry);
+    await pumpEventQueue();
+
+    expect(app.expectedItems.map((e) => e.item.id), ['r1', 'r2']);
+  });
+
   test('refreshRecurring picks up newly created items', () async {
     await app.init();
     await pumpEventQueue();

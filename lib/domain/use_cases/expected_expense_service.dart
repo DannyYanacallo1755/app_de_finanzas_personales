@@ -124,6 +124,13 @@ class ExpectedExpenseService {
     }
   }
 
+  /// Vuelve a dejar [item] pendiente en [monthKey] (p. ej. se cerró por
+  /// error). Los pagos ya anotados se conservan y siguen contando.
+  Future<void> reopen(RecurringExpense item, String monthKey) =>
+      _recurring.save(
+        item.copyWith(lastGeneratedMonth: MonthKey.previous(monthKey)),
+      );
+
   /// Cierra [item] en [monthKey] sin registrar más pagos (los ya hechos se
   /// conservan).
   Future<void> skip(RecurringExpense item, String monthKey) =>

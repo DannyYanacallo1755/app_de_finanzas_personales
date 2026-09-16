@@ -76,6 +76,11 @@ class RecurringExpensesViewModel extends ChangeNotifier {
     );
   }
 
+  /// Vuelve a dejar [item] pendiente este mes (se cerró por error). Los
+  /// pagos ya anotados se conservan.
+  Future<void> reopen(RecurringExpense item) =>
+      _save(item.copyWith(lastGeneratedMonth: MonthKey.previous(currentMonth)));
+
   Future<void> toggleActive(RecurringExpense item) =>
       _save(item.copyWith(active: !item.active));
 

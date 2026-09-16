@@ -84,43 +84,120 @@ void main() {
     );
   });
 
+  /// Abre la hoja de detalle de un esperado y, si [pay], el diálogo de pago.
+  Future<void> open(
+    WidgetTester tester,
+    String id,
+    String month, {
+    bool pay = true,
+  }) async {
+    await tester.tap(find.byKey(Key('expected-register-$id-$month')));
+    await tester.pumpAndSettle();
+    if (pay) {
+      await tester.tap(find.byKey(const Key('expected-pay')));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> confirm(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('expected-confirm')));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('registers a due expected expense with the confirmed amount', (
     tester,
   ) async {
     await pumpHome(tester);
 
     expect(find.text('Por pagar'), findsOneWidget);
-    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
-    await tester.pumpAndSettle();
-
+    await open(tester, 'luz', key);
     await tester.enterText(find.byKey(const Key('expected-amount')), '31.40');
-    await tester.tap(find.byKey(const Key('expected-confirm')));
-    await tester.pumpAndSettle();
+    await confirm(tester);
 
     expect(expenses.all.single.amount, 31.4);
     expect(find.text('Por pagar'), findsNothing);
+    expect(find.byKey(const Key('expected-pay')), findsNothing);
+    expect(find.text('Luz · pagado'), findsOneWidget);
   });
 
-  testWidgets('skipping removes the item without registering', (tester) async {
+  testWidgets('the detail sheet shows the expected amount and no payments', (
+    tester,
+  ) async {
     await pumpHome(tester);
 
-    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
+    await open(tester, 'luz', key, pay: false);
+
+    expect(find.text('Monto esperado'), findsOneWidget);
+    expect(find.text('Todavía ninguno.'), findsOneWidget);
+    expect(find.text('Omitir este mes'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byKey(const Key('expected-progress')),
+          )
+          .value,
+      0,
+    );
+  });
+
+  testWidgets('cancelling the payment dialog changes nothing', (tester) async {
+    await pumpHome(tester);
+
+    await open(tester, 'luz', key);
+    await tester.enterText(find.byKey(const Key('expected-amount')), '99');
+    await tester.tap(find.byKey(const Key('expected-cancel')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Omitir este mes'));
+
+    expect(expenses.all, isEmpty);
+    expect(find.byKey(const Key('expected-pay')), findsOneWidget);
+    expect(find.text('Por pagar'), findsOneWidget);
+  });
+
+  testWidgets('skipping asks first, then removes the item without an expense', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+
+    await open(tester, 'luz', key, pay: false);
+    await tester.tap(find.byKey(const Key('expected-skip')));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Omitir Luz este mes?'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('expected-pay')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('expected-skip')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('expected-skip-confirm')));
     await tester.pumpAndSettle();
 
     expect(expenses.all, isEmpty);
     expect(find.text('Por pagar'), findsNothing);
   });
 
+  testWidgets('undo brings back an item closed by mistake', (tester) async {
+    await pumpHome(tester);
+
+    await open(tester, 'luz', key, pay: false);
+    await tester.tap(find.byKey(const Key('expected-skip')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('expected-skip-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Por pagar'), findsNothing);
+
+    await tester.tap(find.text('Deshacer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Por pagar'), findsOneWidget);
+    expect(find.byKey(Key('expected-register-luz-$key')), findsOneWidget);
+  });
+
   testWidgets('rejects a zero amount', (tester) async {
     await pumpHome(tester);
 
-    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
-    await tester.pumpAndSettle();
+    await open(tester, 'luz', key);
     await tester.enterText(find.byKey(const Key('expected-amount')), '0');
-    await tester.tap(find.byKey(const Key('expected-confirm')));
-    await tester.pumpAndSettle();
+    await confirm(tester);
 
     expect(find.byKey(const Key('expected-amount')), findsOneWidget);
     expect(expenses.all, isEmpty);
@@ -137,8 +214,7 @@ void main() {
     );
     await pumpHome(tester);
 
-    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
-    await tester.pumpAndSettle();
+    await open(tester, 'luz', key);
     await tester.enterText(find.byKey(const Key('expected-amount')), '69');
     await tester.pumpAndSettle();
     // Un monto menor a lo que falta deja el esperado abierto.
@@ -148,15 +224,39 @@ void main() {
           .value,
       isFalse,
     );
-    await tester.tap(find.byKey(const Key('expected-confirm')));
-    await tester.pumpAndSettle();
+    await confirm(tester);
 
+    // La hoja sigue abierta y muestra el progreso y el pago anotado.
     expect(expenses.all.single.amount, 69);
-    expect(find.text('Por pagar'), findsOneWidget);
-    expect(find.textContaining('Pagado \$69.00 de \$150.00'), findsOneWidget);
+    expect(find.text('Falta'), findsOneWidget);
+    expect(find.text('Registrar otro pago'), findsOneWidget);
+    expect(find.text('46%'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byKey(const Key('expected-progress')),
+          )
+          .value,
+      closeTo(0.46, 0.001),
+    );
+    expect(find.text('Todavía ninguno.'), findsNothing);
+    expect(find.text(r'$69.00'), findsWidgets);
 
-    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
+    // Al cerrar la hoja, la tarjeta muestra lo pagado y su línea de progreso.
+    await tester.tapAt(const Offset(200, 20));
     await tester.pumpAndSettle();
+    expect(find.text('Por pagar'), findsOneWidget);
+    expect(find.text(r'Pagado $69.00 de $150.00'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byKey(Key('expected-progress-luz-$key')),
+          )
+          .value,
+      closeTo(0.46, 0.001),
+    );
+
+    await open(tester, 'luz', key);
     // Se precarga lo que falta y se da por pagado.
     expect(
       tester
@@ -171,8 +271,7 @@ void main() {
           .value,
       isTrue,
     );
-    await tester.tap(find.byKey(const Key('expected-confirm')));
-    await tester.pumpAndSettle();
+    await confirm(tester);
 
     expect(expenses.all.map((e) => e.amount).toSet(), {69, 81});
     expect(find.text('Por pagar'), findsNothing);
@@ -183,14 +282,12 @@ void main() {
   ) async {
     await pumpHome(tester);
 
-    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
-    await tester.pumpAndSettle();
+    await open(tester, 'luz', key);
     await tester.enterText(find.byKey(const Key('expected-amount')), '23');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('expected-close')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('expected-confirm')));
-    await tester.pumpAndSettle();
+    await confirm(tester);
 
     expect(expenses.all.single.amount, 23);
     expect(find.text('Por pagar'), findsNothing);
@@ -200,17 +297,15 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
-    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
-    await tester.pumpAndSettle();
+    await open(tester, 'luz', key);
     await tester.enterText(find.byKey(const Key('expected-amount')), '10');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('expected-confirm')));
-    await tester.pumpAndSettle();
+    await confirm(tester);
 
-    await tester.tap(find.byKey(Key('expected-register-luz-$key')));
+    await tester.tap(find.byKey(const Key('expected-skip')));
     await tester.pumpAndSettle();
-    expect(find.text('Omitir este mes'), findsNothing);
-    await tester.tap(find.text('Cerrar sin más pagos'));
+    expect(find.text('¿Dar por pagado Luz?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('expected-skip-confirm')));
     await tester.pumpAndSettle();
 
     expect(expenses.all.single.amount, 10);
@@ -249,11 +344,9 @@ void main() {
       await pumpHome(tester, clock: clock);
 
       expect(find.textContaining('Vencido'), findsNWidgets(2));
-      await tester.tap(find.byKey(const Key('expected-register-luz-2026-08')));
-      await tester.pumpAndSettle();
+      await open(tester, 'luz', '2026-08');
       await tester.enterText(find.byKey(const Key('expected-amount')), '27');
-      await tester.tap(find.byKey(const Key('expected-confirm')));
-      await tester.pumpAndSettle();
+      await confirm(tester);
 
       expect(expenses.all.single.id, 'rec_luz_2026-08');
       expect(expenses.all.single.date.month, 8);
@@ -279,10 +372,8 @@ void main() {
       await pumpHome(tester, clock: clock);
 
       expect(find.textContaining('Próximo'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('expected-register-luz-2026-09')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('expected-confirm')));
-      await tester.pumpAndSettle();
+      await open(tester, 'luz', '2026-09');
+      await confirm(tester);
 
       expect(expenses.all.single.amount, 25);
       expect(expenses.all.single.date, DateTime(2026, 9, 10, 12));

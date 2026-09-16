@@ -359,6 +359,18 @@ void main() {
     });
   });
 
+  test('reopen makes a closed entry pending again with its payments',
+      () async {
+    recurring.items['r1'] = _item();
+    await service.pay(recurring.items['r1']!, '2026-09', amount: 69);
+
+    await service.reopen(recurring.items['r1']!, '2026-09');
+
+    final pending = await service.pendingFor('2026-09', DateTime(2026, 9, 10));
+    expect(pending.single.paid, 69);
+    expect(recurring.items['r1']!.lastGeneratedMonth, '2026-08');
+  });
+
   test('skip after partial payments closes the entry keeping them', () async {
     recurring.items['r1'] = _item();
     await service.pay(

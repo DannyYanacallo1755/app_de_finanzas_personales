@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:contador/data/repositories/expense_repository.dart';
 import 'package:contador/ui/core/app_provider.dart';
 import 'package:contador/domain/models/category.dart';
 import 'package:contador/domain/models/expense.dart';

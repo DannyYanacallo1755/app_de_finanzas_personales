@@ -265,6 +265,14 @@ class AppProvider extends ChangeNotifier {
     await refreshRecurring();
   }
 
+  /// Deshace el cierre de [entry]: vuelve a "Por pagar" con sus pagos.
+  Future<void> reopenExpected(ExpectedItem entry) async {
+    final service = _expected;
+    if (service == null) return;
+    await service.reopen(entry.item, entry.monthKey);
+    await refreshRecurring();
+  }
+
   /// Quita [entry] de la lista al instante, sin esperar a recargarla.
   void _removeExpected(ExpectedItem entry) {
     _expectedItems = [

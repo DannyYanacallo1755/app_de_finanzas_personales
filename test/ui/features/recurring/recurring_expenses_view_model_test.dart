@@ -220,6 +220,23 @@ void main() {
     expect(vm.monthlyTotal, 500);
   });
 
+  test('reopen makes an item paid this month pending again', () async {
+    repository.items['r1'] = RecurringExpense(
+      id: 'r1',
+      amount: 25,
+      categoryId: 'services',
+      description: 'Luz',
+      dayOfMonth: 5,
+      startMonth: '2026-09',
+      lastGeneratedMonth: '2026-09',
+    );
+
+    await vm.reopen(repository.items['r1']!);
+
+    expect(repository.items['r1']!.lastGeneratedMonth, '2026-08');
+    expect(changes, 1);
+  });
+
   test('delete removes the item', () async {
     await vm.create(_rent);
     await pumpEventQueue();

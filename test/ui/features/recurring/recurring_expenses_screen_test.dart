@@ -138,6 +138,29 @@ void main() {
     );
   });
 
+  testWidgets('an item paid this month can be reopened', (tester) async {
+    final recurring = InMemoryRecurringExpenseRepository();
+    final month = MonthKey.of(DateTime.now());
+    recurring.items['r1'] = RecurringExpense(
+      id: 'r1',
+      amount: 30,
+      categoryId: 'services',
+      description: 'Internet',
+      dayOfMonth: 20,
+      startMonth: month,
+      lastGeneratedMonth: month,
+    );
+    await pumpScreen(tester, recurring);
+    expect(find.textContaining('Pagado este mes'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('recurring-reopen-r1')));
+    await tester.pumpAndSettle();
+
+    expect(recurring.items['r1']!.lastGeneratedMonth, MonthKey.previous(month));
+    expect(find.textContaining('Pagado este mes'), findsNothing);
+    expect(find.byKey(const Key('recurring-reopen-r1')), findsNothing);
+  });
+
   testWidgets('creates a recurring expense from the form', (tester) async {
     tester.view.physicalSize = const Size(1236, 2745);
     tester.view.devicePixelRatio = 3;

@@ -175,6 +175,7 @@ class _RecurringExpensesView extends StatelessWidget {
                     currentMonth: vm.currentMonth,
                     onTap: () => _edit(context, vm, item),
                     onToggle: () => _run(context, () => vm.toggleActive(item)),
+                    onReopen: () => _run(context, () => vm.reopen(item)),
                     onDelete: () => _delete(context, vm, item),
                   ),
               ],
@@ -225,6 +226,7 @@ class _RecurringTile extends StatelessWidget {
     required this.currentMonth,
     required this.onTap,
     required this.onToggle,
+    required this.onReopen,
     required this.onDelete,
   });
 
@@ -234,12 +236,17 @@ class _RecurringTile extends StatelessWidget {
   final String currentMonth;
   final VoidCallback onTap;
   final VoidCallback onToggle;
+  final VoidCallback onReopen;
   final VoidCallback onDelete;
 
-  /// Estado de un gasto único que ya no queda por pagar.
+  /// Ya se pagó (o se omitió) en el mes actual: se puede reabrir.
+  bool get _doneThisMonth =>
+      item.appliesTo(currentMonth) && item.isGeneratedFor(currentMonth);
+
+  /// Estado de un gasto que ya no queda por pagar.
   String? get _doneLabel {
     final date = item.onDate;
-    if (date == null) return null;
+    if (date == null) return _doneThisMonth ? 'Pagado este mes' : null;
     final month = MonthKey.of(date);
     if (item.isGeneratedFor(month)) return 'Registrado';
     if (month.compareTo(currentMonth) < 0) return 'Pasado';
@@ -254,7 +261,7 @@ class _RecurringTile extends StatelessWidget {
     final doneLabel = _doneLabel;
 
     return Opacity(
-      opacity: item.active && doneLabel == null ? 1 : 0.5,
+      opacity: item.active && (doneLabel == null || _doneThisMonth) ? 1 : 0.5,
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
@@ -296,6 +303,17 @@ class _RecurringTile extends StatelessWidget {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (_doneThisMonth)
+                IconButton(
+                  key: Key('recurring-reopen-${item.id}'),
+                  tooltip: 'Reabrir este mes',
+                  icon: const Icon(
+                    Icons.replay_rounded,
+                    color: AppTheme.primary,
+                    size: 20,
+                  ),
+                  onPressed: onReopen,
+                ),
               Switch(value: item.active, onChanged: (_) => onToggle()),
               IconButton(
                 tooltip: 'Eliminar',
