@@ -39,82 +39,89 @@ class _CategoryBarChart extends StatelessWidget {
               ? AppTheme.warning
               : cat.color;
 
-          return SizedBox(
-            width: barWidth,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  budget > 0 ? AppTheme.formatCurrencyCompact(budget) : '',
-                  style: const TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 10,
+          return InkWell(
+            key: Key('category-card-${cat.id}'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => _CategoryDetailSheet.show(context, cat),
+            child: SizedBox(
+              width: barWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    budget > 0 ? AppTheme.formatCurrencyCompact(budget) : '',
+                    style: const TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 10,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Expanded(
-                  child: Stack(
-                    alignment: Alignment.bottomCenter,
-                    children: [
-                      Positioned.fill(
-                        child: _DashedBar(
-                          color: cat.color.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 700),
-                        curve: Curves.easeOutCubic,
-                        width: barWidth,
-                        height: fillH.clamp(0, barMaxH),
-                        decoration: BoxDecoration(
-                          color: barColor.withValues(alpha: 0.82),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      Positioned(
-                        bottom: 8,
-                        child: Container(
-                          padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(
-                            color: AppTheme.background.withValues(alpha: 0.75),
-                            shape: BoxShape.circle,
+                  const SizedBox(height: 4),
+                  Expanded(
+                    child: Stack(
+                      alignment: Alignment.bottomCenter,
+                      children: [
+                        Positioned.fill(
+                          child: _DashedBar(
+                            color: cat.color.withValues(alpha: 0.25),
                           ),
-                          child: Icon(cat.icon, color: barColor, size: 13),
                         ),
-                      ),
-                    ],
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 700),
+                          curve: Curves.easeOutCubic,
+                          width: barWidth,
+                          height: fillH.clamp(0, barMaxH),
+                          decoration: BoxDecoration(
+                            color: barColor.withValues(alpha: 0.82),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        Positioned(
+                          bottom: 8,
+                          child: Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: AppTheme.background.withValues(
+                                alpha: 0.75,
+                              ),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(cat.icon, color: barColor, size: 13),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  AppTheme.formatCurrencyCompact(spent),
-                  style: TextStyle(
-                    color: isOver ? AppTheme.danger : AppTheme.textPrimary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                  const SizedBox(height: 8),
+                  Text(
+                    AppTheme.formatCurrencyCompact(spent),
+                    style: TextStyle(
+                      color: isOver ? AppTheme.danger : AppTheme.textPrimary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  pct,
-                  style: TextStyle(
-                    color: isOver ? AppTheme.danger : AppTheme.textSecondary,
-                    fontSize: 11,
-                    fontWeight: isOver ? FontWeight.bold : FontWeight.normal,
+                  const SizedBox(height: 2),
+                  Text(
+                    pct,
+                    style: TextStyle(
+                      color: isOver ? AppTheme.danger : AppTheme.textSecondary,
+                      fontSize: 11,
+                      fontWeight: isOver ? FontWeight.bold : FontWeight.normal,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  cat.name,
-                  style: const TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 10,
+                  const SizedBox(height: 3),
+                  Text(
+                    cat.name,
+                    style: const TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 10,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },

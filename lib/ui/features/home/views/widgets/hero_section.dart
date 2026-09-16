@@ -253,13 +253,19 @@ class _HeroSection extends StatelessWidget {
                                 size: 18,
                               ),
                             ),
-                          Text(
-                            '${fIsOver ? '-' : ''}${AppTheme.formatCurrency(fRemaining.abs())}',
-                            style: TextStyle(
-                              color: budgetColor,
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -1,
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                '${fIsOver ? '-' : ''}${AppTheme.formatCurrency(fRemaining.abs())}',
+                                style: TextStyle(
+                                  color: budgetColor,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: -1,
+                                ),
+                              ),
                             ),
                           ),
                         ],
@@ -326,13 +332,18 @@ class _HeroSection extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '${(fRatio * 100).clamp(0, 999).toStringAsFixed(0)}% gastado · ${AppTheme.formatCurrency(fSpent)}',
-                  style: const TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 11,
+                Expanded(
+                  child: Text(
+                    '${(fRatio * 100).clamp(0, 999).toStringAsFixed(0)}% gastado · ${AppTheme.formatCurrency(fSpent)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 11,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Text(
                   'límite ${AppTheme.formatCurrency(fBudget)}',
                   style: const TextStyle(

@@ -1,11 +1,14 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 import 'package:contador/data/repositories/expense_repository.dart';
 import 'package:contador/ui/core/app_provider.dart';
 import 'package:contador/domain/models/category.dart';
 import 'package:contador/domain/models/expense.dart';
 import 'package:contador/domain/models/expense_filter.dart';
+import 'package:contador/domain/models/month_key.dart';
 import 'package:contador/domain/models/payment_method.dart';
 import 'package:contador/domain/use_cases/expected_expense_service.dart';
 import 'package:contador/ui/core/theme/app_theme.dart';
@@ -20,6 +23,7 @@ import 'package:contador/ui/features/recurring/views/recurring_expenses_screen.d
 
 part 'widgets/app_drawer.dart';
 part 'widgets/category_bar_chart.dart';
+part 'widgets/category_detail_sheet.dart';
 part 'widgets/daily_activity.dart';
 part 'widgets/dashboard_tab.dart';
 part 'widgets/expected_expenses_section.dart';
