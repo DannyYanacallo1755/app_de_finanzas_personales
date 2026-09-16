@@ -167,27 +167,54 @@ class _HeroSection extends StatelessWidget {
           ],
 
           // ── Efectivo / banco ──────────────────────────────────────────
-          if (provider.splitIncome) ...[
+          if (provider.hasMethodBreakdown) ...[
             const SizedBox(height: 12),
-            Row(
-              children: [
-                for (final method in PaymentMethod.values) ...[
-                  Expanded(
-                    child: _InfoPill(
-                      icon: method.icon,
-                      label: '${method.label} · queda',
-                      value: AppTheme.formatCurrency(
-                        provider.remainingByMethod(method),
+            InkWell(
+              key: const Key('hero-wallet'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => WalletSheet.show(context),
+              child: Row(
+                children: [
+                  for (final method in PaymentMethod.values) ...[
+                    Expanded(
+                      child: _InfoPill(
+                        icon: method.icon,
+                        label: '${method.label} · queda',
+                        value: AppTheme.formatCurrency(
+                          provider.remainingByMethod(method),
+                        ),
+                        color: method.color,
                       ),
-                      color: method.color,
                     ),
-                  ),
-                  if (method != PaymentMethod.values.last)
-                    const SizedBox(width: 8),
+                    if (method != PaymentMethod.values.last)
+                      const SizedBox(width: 8),
+                  ],
                 ],
-              ],
+              ),
             ),
           ],
+
+          // ── Acciones: ingreso y mover dinero ──────────────────────────
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _ActionChip(
+                key: const Key('hero-add-income'),
+                icon: Icons.add_rounded,
+                label: 'Ingreso',
+                color: AppTheme.income,
+                onTap: () => WalletSheet.addIncome(context),
+              ),
+              const SizedBox(width: 8),
+              _ActionChip(
+                key: const Key('hero-move-money'),
+                icon: Icons.swap_horiz_rounded,
+                label: 'Mover dinero',
+                color: AppTheme.textSecondary,
+                onTap: () => WalletSheet.moveMoney(context),
+              ),
+            ],
+          ),
 
           // ── Sección presupuesto (separada, independiente) ─────────────
           if (hasBudget) ...[
@@ -415,6 +442,55 @@ class _HeroFigure extends StatelessWidget {
   }
 }
 
+/// Acción rápida del inicio con forma de píldora.
+class _ActionChip extends StatelessWidget {
+  const _ActionChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppTheme.cardBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: color.withValues(alpha: 0.3)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color, size: 14),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _InfoPill extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -442,26 +518,33 @@ class _InfoPill extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 13),
           const SizedBox(width: 6),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  color: color.withValues(alpha: 0.65),
-                  fontSize: 9,
+          // Flexible: en pantallas estrechas las píldoras comparten el ancho.
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color.withValues(alpha: 0.65),
+                    fontSize: 9,
+                  ),
                 ),
-              ),
-              Text(
-                value,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

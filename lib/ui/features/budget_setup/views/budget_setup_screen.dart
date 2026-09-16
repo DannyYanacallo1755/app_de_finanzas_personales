@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:contador/ui/core/app_provider.dart';
 import 'package:contador/domain/models/additional_income.dart';
+import 'package:contador/domain/models/payment_method.dart';
+import 'package:contador/ui/core/widgets/payment_method_style.dart';
 import 'package:contador/domain/models/category.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
 import 'package:contador/ui/core/theme/app_theme.dart';
@@ -70,7 +72,12 @@ class _BudgetSetupScreenState extends State<BudgetSetupScreen>
           final amountCtrl = TextEditingController(text: ai.amount > 0 ? ai.amount.toStringAsFixed(2) : '');
           labelCtrl.addListener(() => setState(() {}));
           amountCtrl.addListener(() => setState(() {}));
-          _additionalRows.add(_AdditionalIncomeRow(id: ai.id, label: labelCtrl, amount: amountCtrl));
+          _additionalRows.add(_AdditionalIncomeRow(
+              id: ai.id,
+              label: labelCtrl,
+              amount: amountCtrl,
+              method: ai.method,
+              date: ai.date));
         }
         setState(() {});
       }
@@ -145,7 +152,12 @@ class _BudgetSetupScreenState extends State<BudgetSetupScreen>
     }
     final additionalIncomes = _additionalRows
         .where((r) => r.label.text.trim().isNotEmpty)
-        .map((r) => AdditionalIncome(id: r.id, label: r.label.text.trim(), amount: _parse(r.amount)))
+        .map((r) => AdditionalIncome(
+            id: r.id,
+            label: r.label.text.trim(),
+            amount: _parse(r.amount),
+            method: r.method,
+            date: r.date))
         .toList();
     final provider = context.read<AppProvider>();
     try {
@@ -816,7 +828,19 @@ class _AdditionalIncomeRow {
   final String id;
   final TextEditingController label;
   final TextEditingController amount;
-  _AdditionalIncomeRow({required this.id, required this.label, required this.amount});
+
+  /// Dónde entró; `null` = sin especificar.
+  PaymentMethod? method;
+
+  /// Fecha guardada (no se edita aquí; se conserva).
+  final DateTime? date;
+  _AdditionalIncomeRow({
+    required this.id,
+    required this.label,
+    required this.amount,
+    this.method,
+    this.date,
+  });
 }
 
 class _AdditionalIncomeField extends StatelessWidget {
@@ -837,7 +861,13 @@ class _AdditionalIncomeField extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.attach_money_rounded, color: AppTheme.income, size: 17),
+          _MethodToggle(
+            value: row.method,
+            onChanged: (method) {
+              row.method = method;
+              onChanged();
+            },
+          ),
           const SizedBox(width: 10),
           Expanded(
             flex: 3,
@@ -882,6 +912,52 @@ class _AdditionalIncomeField extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Dónde entró un ingreso extra: un toque selecciona, otro lo quita.
+class _MethodToggle extends StatelessWidget {
+  final PaymentMethod? value;
+  final ValueChanged<PaymentMethod?> onChanged;
+  const _MethodToggle({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final method in PaymentMethod.values)
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Tooltip(
+              message: method.label,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => onChanged(value == method ? null : method),
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: value == method
+                        ? method.color.withValues(alpha: 0.2)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                        color: value == method
+                            ? method.color.withValues(alpha: 0.6)
+                            : AppTheme.border),
+                  ),
+                  child: Icon(method.icon,
+                      size: 14,
+                      color: value == method
+                          ? method.color
+                          : AppTheme.textSecondary),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

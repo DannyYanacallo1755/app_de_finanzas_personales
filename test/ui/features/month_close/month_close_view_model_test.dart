@@ -1,3 +1,4 @@
+import 'package:contador/domain/models/additional_income.dart';
 import 'package:contador/domain/models/expense.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
 import 'package:contador/domain/models/recurring_expense.dart';
@@ -88,7 +89,7 @@ void main() {
     await pumpEventQueue();
 
     await app.addExpense(_expense(150, DateTime(2026, 8, 31, 12)));
-    await vm.addIncome('Reembolso', 50);
+    await vm.addIncome(AdditionalIncome(label: 'Reembolso', amount: 50));
     await pumpEventQueue();
 
     expect(vm.summary.balance, 1000);

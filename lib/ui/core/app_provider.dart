@@ -4,6 +4,7 @@ import 'package:contador/data/repositories/budget_repository.dart';
 import 'package:contador/data/repositories/expense_repository.dart';
 import 'package:contador/domain/models/additional_income.dart';
 import 'package:contador/domain/models/expense.dart';
+import 'package:contador/domain/models/money_transfer.dart';
 import 'package:contador/domain/models/month_key.dart';
 import 'package:contador/domain/models/month_summary.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
@@ -86,10 +87,19 @@ class AppProvider extends ChangeNotifier {
   double spentByMethod(PaymentMethod method) =>
       summary.spentByMethod[method] ?? 0.0;
 
-  /// Lo que queda del ingreso asignado a efectivo o a banco.
+  /// Lo que queda en efectivo o en banco: lo que entró (ingreso base
+  /// repartido, ingresos extra con método y movimientos) menos lo gastado
+  /// con ese método.
   double remainingByMethod(PaymentMethod method) =>
-      (method == PaymentMethod.cash ? incomeCash : incomeBank) -
-      spentByMethod(method);
+      availableByMethod(method) - spentByMethod(method);
+
+  double availableByMethod(PaymentMethod method) =>
+      _budget?.availableByMethod(method) ?? 0.0;
+
+  /// Hay algo que mostrar por separado en efectivo y banco.
+  bool get hasMethodBreakdown => _budget?.hasMethodBreakdown ?? false;
+
+  List<MoneyTransfer> get transfers => _budget?.transfers ?? const [];
 
   /// Gastos esperados del mes actual (y los del anterior aún sin pagar) sin
   /// confirmar ni omitir, ordenados por fecha.
@@ -386,6 +396,46 @@ class AppProvider extends ChangeNotifier {
       stored.copyWith(additionalIncomes: [...stored.additionalIncomes, income]),
     );
     await _afterMonthChanged(key);
+  }
+
+  Future<void> removeAdditionalIncome(String key, String id) async {
+    final stored = await _budgets.getBudget(key);
+    if (stored == null) return;
+    await _budgets.saveBudget(
+      stored.copyWith(
+        additionalIncomes: [
+          for (final income in stored.additionalIncomes)
+            if (income.id != id) income,
+        ],
+      ),
+    );
+    await _afterMonthChanged(key);
+  }
+
+  /// Un movimiento no cambia el saldo total, solo lo que hay en efectivo y
+  /// en banco: no hace falta recalcular meses cerrados.
+  Future<void> addTransfer(String key, MoneyTransfer transfer) async {
+    final stored =
+        await _budgets.getBudget(key) ??
+        MonthlyBudget(monthKey: key, totalBudget: 0);
+    await _budgets.saveBudget(
+      stored.copyWith(transfers: [...stored.transfers, transfer]),
+    );
+    await _reloadBudget();
+  }
+
+  Future<void> removeTransfer(String key, String id) async {
+    final stored = await _budgets.getBudget(key);
+    if (stored == null) return;
+    await _budgets.saveBudget(
+      stored.copyWith(
+        transfers: [
+          for (final transfer in stored.transfers)
+            if (transfer.id != id) transfer,
+        ],
+      ),
+    );
+    await _reloadBudget();
   }
 
   Future<void> closeMonth(String key, {required bool copyConfig}) async {

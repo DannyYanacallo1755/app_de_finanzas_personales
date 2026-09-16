@@ -118,11 +118,8 @@ class MonthCloseViewModel extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> addIncome(String label, double amount) async {
-    await _app.addAdditionalIncome(
-      monthKey,
-      AdditionalIncome(label: label, amount: amount),
-    );
+  Future<void> addIncome(AdditionalIncome income) async {
+    await _app.addAdditionalIncome(monthKey, income);
     await _reloadBudget();
   }
 

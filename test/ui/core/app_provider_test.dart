@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:contador/domain/models/additional_income.dart';
 import 'package:contador/domain/models/expense.dart';
+import 'package:contador/domain/models/money_transfer.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
 import 'package:contador/domain/models/payment_method.dart';
 import 'package:contador/domain/use_cases/month_closing_service.dart';
@@ -228,4 +229,80 @@ void main() {
     expect(app.remainingByMethod(PaymentMethod.cash), 250);
     expect(app.remainingByMethod(PaymentMethod.bank), 500);
   });
+
+  test(
+    'incomes with a method and transfers move cash and bank balances',
+    () async {
+      budgets.budgets['2026-09'] = MonthlyBudget(
+        monthKey: '2026-09',
+        income: 400,
+        incomeCash: 0,
+        incomeBank: 400,
+        splitIncome: true,
+        totalBudget: 0,
+      );
+      await start();
+      expect(app.remainingByMethod(PaymentMethod.bank), 400);
+
+      await app.addAdditionalIncome(
+        '2026-09',
+        AdditionalIncome(
+          id: 'q',
+          label: 'Quincena',
+          amount: 200,
+          method: PaymentMethod.bank,
+        ),
+      );
+      await app.addTransfer(
+        '2026-09',
+        MoneyTransfer(
+          id: 't',
+          amount: 20,
+          from: PaymentMethod.bank,
+          to: PaymentMethod.cash,
+          date: DateTime(2026, 9, 16),
+        ),
+      );
+
+      expect(app.totalIncome, 600);
+      expect(app.balance, 600);
+      expect(app.remainingByMethod(PaymentMethod.bank), 580);
+      expect(app.remainingByMethod(PaymentMethod.cash), 20);
+      expect(app.transfers.single.label, 'Retiro');
+
+      await app.removeTransfer('2026-09', 't');
+      await app.removeAdditionalIncome('2026-09', 'q');
+
+      expect(app.remainingByMethod(PaymentMethod.bank), 400);
+      expect(app.remainingByMethod(PaymentMethod.cash), 0);
+      expect(app.totalIncome, 400);
+    },
+  );
+
+  test(
+    'hasMethodBreakdown turns on with a transfer even without split',
+    () async {
+      budgets.budgets['2026-09'] = MonthlyBudget(
+        monthKey: '2026-09',
+        income: 400,
+        totalBudget: 0,
+      );
+      await start();
+      expect(app.hasMethodBreakdown, isFalse);
+
+      await app.addTransfer(
+        '2026-09',
+        MoneyTransfer(
+          amount: 20,
+          from: PaymentMethod.bank,
+          to: PaymentMethod.cash,
+          date: DateTime(2026, 9, 16),
+        ),
+      );
+
+      expect(app.hasMethodBreakdown, isTrue);
+      expect(app.remainingByMethod(PaymentMethod.cash), 20);
+      expect(app.remainingByMethod(PaymentMethod.bank), -20);
+    },
+  );
 }

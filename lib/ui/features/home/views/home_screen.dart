@@ -14,6 +14,7 @@ import 'package:contador/ui/core/widgets/expense_tile.dart';
 import 'package:contador/ui/features/expenses/views/add_expense_screen.dart';
 import 'package:contador/ui/features/budget_setup/views/budget_setup_screen.dart';
 import 'package:contador/ui/features/comparison/views/month_comparison_screen.dart';
+import 'package:contador/ui/features/money/views/wallet_sheet.dart';
 import 'package:contador/ui/features/month_close/views/month_close_sheet.dart';
 import 'package:contador/ui/features/recurring/views/recurring_expenses_screen.dart';
 

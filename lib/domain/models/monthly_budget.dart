@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'additional_income.dart';
+import 'money_transfer.dart';
+import 'payment_method.dart';
 
 class MonthlyBudget {
   final String monthKey; // format: yyyy-MM
@@ -9,6 +11,9 @@ class MonthlyBudget {
   final double incomeBank;
   final bool splitIncome;
   final List<AdditionalIncome> additionalIncomes;
+
+  /// Retiros y depósitos entre efectivo y banco del mes.
+  final List<MoneyTransfer> transfers;
   final double totalBudget;
   final bool useCategoryBudgets;
   final Map<String, double> categoryBudgets;
@@ -36,6 +41,7 @@ class MonthlyBudget {
     this.incomeBank = 0.0,
     this.splitIncome = false,
     this.additionalIncomes = const [],
+    this.transfers = const [],
     required this.totalBudget,
     this.useCategoryBudgets = false,
     this.categoryBudgets = const {},
@@ -61,12 +67,36 @@ class MonthlyBudget {
   /// Dinero con el que se cuenta en el mes: saldo anterior + ingresos.
   double get available => carryOver + totalIncome;
 
+  /// Hay algo que contar por separado en efectivo o banco: el ingreso base
+  /// repartido, un ingreso extra con método o un movimiento.
+  bool get hasMethodBreakdown =>
+      splitIncome ||
+      transfers.isNotEmpty ||
+      additionalIncomes.any((income) => income.method != null);
+
+  /// Lo que entró a [method] este mes: su parte del ingreso base, los
+  /// ingresos extra con ese método y los movimientos (retiros suman al
+  /// efectivo y restan al banco; depósitos, al revés).
+  double availableByMethod(PaymentMethod method) {
+    var total = splitIncome
+        ? (method == PaymentMethod.cash ? incomeCash : incomeBank)
+        : 0.0;
+    for (final income in additionalIncomes) {
+      if (income.method == method) total += income.amount;
+    }
+    for (final transfer in transfers) {
+      total += transfer.effectOn(method);
+    }
+    return total;
+  }
+
   Map<String, dynamic> toMap() => {
     'income': income,
     'incomeCash': incomeCash,
     'incomeBank': incomeBank,
     'splitIncome': splitIncome,
     'additionalIncomes': additionalIncomes.map((e) => e.toMap()).toList(),
+    'transfers': transfers.map((e) => e.toMap()).toList(),
     'totalBudget': totalBudget,
     'useCategoryBudgets': useCategoryBudgets,
     'categoryBudgets': categoryBudgets,
@@ -92,6 +122,11 @@ class MonthlyBudget {
       additionalIncomes:
           (data['additionalIncomes'] as List<dynamic>?)
               ?.map((e) => AdditionalIncome.fromMap(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      transfers:
+          (data['transfers'] as List<dynamic>?)
+              ?.map((e) => MoneyTransfer.fromMap(e as Map<String, dynamic>))
               .toList() ??
           [],
       totalBudget: (data['totalBudget'] as num?)?.toDouble() ?? 0.0,
@@ -132,6 +167,7 @@ class MonthlyBudget {
     double? incomeBank,
     bool? splitIncome,
     List<AdditionalIncome>? additionalIncomes,
+    List<MoneyTransfer>? transfers,
     double? totalBudget,
     bool? useCategoryBudgets,
     Map<String, double>? categoryBudgets,
@@ -153,6 +189,7 @@ class MonthlyBudget {
       incomeBank: incomeBank ?? this.incomeBank,
       splitIncome: splitIncome ?? this.splitIncome,
       additionalIncomes: additionalIncomes ?? this.additionalIncomes,
+      transfers: transfers ?? this.transfers,
       totalBudget: totalBudget ?? this.totalBudget,
       useCategoryBudgets: useCategoryBudgets ?? this.useCategoryBudgets,
       categoryBudgets: categoryBudgets ?? this.categoryBudgets,
@@ -187,11 +224,13 @@ class MonthlyBudget {
   );
 
   /// Aplica la configuración editada en pantalla conservando el estado del
-  /// mes (saldo arrastrado y cierre), que la pantalla de configuración no conoce.
+  /// mes (saldo arrastrado, movimientos y cierre), que la pantalla de
+  /// configuración no conoce.
   MonthlyBudget withConfigFrom(MonthlyBudget config) => config
       .asTemplateFor(monthKey)
       .copyWith(
         additionalIncomes: config.additionalIncomes,
+        transfers: transfers,
         carryOver: carryOver,
         carryOverFrom: carryOverFrom,
         closed: closed,

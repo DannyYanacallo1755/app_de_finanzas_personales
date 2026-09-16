@@ -7,6 +7,7 @@ import 'package:contador/domain/models/month_summary.dart';
 import 'package:contador/ui/core/app_provider.dart';
 import 'package:contador/ui/core/theme/app_theme.dart';
 import 'package:contador/ui/features/expenses/views/add_expense_screen.dart';
+import 'package:contador/ui/features/money/views/add_income_sheet.dart';
 import 'package:contador/ui/features/month_close/view_models/month_close_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -61,12 +62,14 @@ class MonthCloseSheet extends StatelessWidget {
   }
 
   Future<void> _addIncome(BuildContext context, MonthCloseViewModel vm) async {
-    final result = await showDialog<(String, double)>(
-      context: context,
-      builder: (_) => const _AddIncomeDialog(),
-    );
-    if (result == null) return;
-    await vm.addIncome(result.$1, result.$2);
+    // Un ingreso añadido al cerrar se fecha en el último día de ese mes (o
+    // hoy, si el mes aún no termina).
+    final last = MonthKey.lastDay(vm.monthKey);
+    final now = DateTime.now();
+    final date = last.isAfter(now) ? now : last;
+    final income = await AddIncomeSheet.show(context, date: date);
+    if (income == null) return;
+    await vm.addIncome(income);
   }
 
   @override
@@ -671,75 +674,6 @@ class _BottomBar extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-class _AddIncomeDialog extends StatefulWidget {
-  const _AddIncomeDialog();
-
-  @override
-  State<_AddIncomeDialog> createState() => _AddIncomeDialogState();
-}
-
-class _AddIncomeDialogState extends State<_AddIncomeDialog> {
-  final _label = TextEditingController();
-  final _amount = TextEditingController();
-
-  @override
-  void dispose() {
-    _label.dispose();
-    _amount.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final label = _label.text.trim();
-    final amount = double.tryParse(_amount.text.replaceAll(',', '.'));
-    if (label.isEmpty || amount == null || amount <= 0) return;
-    Navigator.of(context).pop((label, amount));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppTheme.cardBg,
-      title: const Text(
-        'Ingreso extra',
-        style: TextStyle(color: AppTheme.textPrimary),
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _label,
-            autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'Concepto (ej: Reembolso)',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              prefixText: r'$ ',
-              hintText: '0.00',
-            ),
-            onSubmitted: (_) => _submit(),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text(
-            'Cancelar',
-            style: TextStyle(color: AppTheme.textSecondary),
-          ),
-        ),
-        TextButton(onPressed: _submit, child: const Text('Agregar')),
-      ],
     );
   }
 }
