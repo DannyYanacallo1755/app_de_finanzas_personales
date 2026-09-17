@@ -4,25 +4,27 @@ import 'package:intl/intl.dart';
 
 class AppTheme {
   // ─── Dark palette ─────────────────────────────────────────────────────────
-  static const Color background  = Color(0xFF0A0A0F);
-  static const Color cardBg      = Color(0xFF16161E);
-  static const Color surface     = Color(0xFF22222E);
-  static const Color border      = Color(0xFF2C2C3A);
-  static const Color primary     = Color(0xFF7B6CF6);  // violet suave
+  static const Color background = Color(0xFF0A0A0F);
+  static const Color cardBg = Color(0xFF16161E);
+  static const Color surface = Color(0xFF22222E);
+  static const Color border = Color(0xFF2C2C3A);
+  static const Color primary = Color(0xFF7B6CF6); // violet suave
   static const Color primaryGlow = Color(0xFF9D8FF8);
-  static const Color success     = Color(0xFF2ECC71);
-  static const Color danger      = Color(0xFFE74C3C);
-  static const Color warning     = Color(0xFFF39C12);
-  static const Color income      = Color(0xFF00CEC9);  // teal para ingresos
-  static const Color cash        = Color(0xFF55EFC4);  // verde menta (efectivo)
-  static const Color bank        = Color(0xFF74B9FF);  // azul (banco)
-  static const Color textPrimary   = Color(0xFFF0F0F5);
+  static const Color success = Color(0xFF2ECC71);
+  static const Color danger = Color(0xFFE74C3C);
+  static const Color warning = Color(0xFFF39C12);
+  static const Color income = Color(0xFF00CEC9); // teal para ingresos
+  static const Color cash = Color(0xFF55EFC4); // verde menta (efectivo)
+  static const Color bank = Color(0xFF74B9FF); // azul (banco)
+  static const Color textPrimary = Color(0xFFF0F0F5);
   static const Color textSecondary = Color(0xFF8E8EA0);
 
   // ─── Formatting ──────────────────────────────────────────────────────────
-  static String formatCurrency(double amount) =>
-      NumberFormat.currency(locale: 'en_US', symbol: '\$', decimalDigits: 2)
-          .format(amount);
+  static String formatCurrency(double amount) => NumberFormat.currency(
+    locale: 'en_US',
+    symbol: '\$',
+    decimalDigits: 2,
+  ).format(amount);
 
   static String formatCurrencyCompact(double amount) {
     if (amount >= 1000) {
@@ -82,7 +84,10 @@ class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return const TextStyle(
-                color: primaryGlow, fontWeight: FontWeight.w600, fontSize: 12);
+              color: primaryGlow,
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            );
           }
           return const TextStyle(color: textSecondary, fontSize: 12);
         }),
@@ -111,18 +116,20 @@ class AppTheme {
         labelStyle: const TextStyle(color: textSecondary),
         hintStyle: const TextStyle(color: textSecondary),
         prefixStyle: const TextStyle(color: textPrimary),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primary,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14)),
+            borderRadius: BorderRadius.circular(14),
+          ),
           padding: const EdgeInsets.symmetric(vertical: 16),
-          textStyle:
-              const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           elevation: 0,
         ),
       ),
@@ -130,20 +137,19 @@ class AppTheme {
         bodyLarge: TextStyle(color: textPrimary),
         bodyMedium: TextStyle(color: textPrimary),
         bodySmall: TextStyle(color: textSecondary),
-        titleLarge:
-            TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
-        titleMedium:
-            TextStyle(color: textPrimary, fontWeight: FontWeight.w600),
+        titleLarge: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
+        titleMedium: TextStyle(color: textPrimary, fontWeight: FontWeight.w600),
       ),
-      dividerTheme:
-          const DividerThemeData(color: border, thickness: 1),
+      dividerTheme: const DividerThemeData(color: border, thickness: 1),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((s) =>
-            s.contains(WidgetState.selected) ? primary : textSecondary),
-        trackColor: WidgetStateProperty.resolveWith((s) =>
-            s.contains(WidgetState.selected)
-                ? primary.withValues(alpha: 0.4)
-                : surface),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? primary : textSecondary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? primary.withValues(alpha: 0.4)
+              : surface,
+        ),
       ),
     );
   }
