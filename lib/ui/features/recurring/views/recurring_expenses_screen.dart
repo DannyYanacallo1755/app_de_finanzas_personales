@@ -264,67 +264,76 @@ class _RecurringTile extends StatelessWidget {
       opacity: item.active && (doneLabel == null || _doneThisMonth) ? 1 : 0.5,
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
-        decoration: BoxDecoration(
+        // Material (no un Container con color) para que el ripple y el
+        // fondo del ListTile pinten donde deben: Flutter avisa si el
+        // ListTile solo tiene un DecoratedBox de por medio.
+        child: Material(
           color: AppTheme.cardBg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTheme.border),
-        ),
-        child: ListTile(
-          onTap: onTap,
-          contentPadding: const EdgeInsets.only(left: 14, right: 4),
-          leading: CircleAvatar(
-            radius: 20,
-            backgroundColor: category.color.withValues(alpha: 0.18),
-            child: Icon(category.icon, color: category.color, size: 18),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppTheme.border),
           ),
-          title: Text(
-            item.description.isEmpty ? category.name : item.description,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppTheme.textPrimary,
-              fontWeight: FontWeight.w600,
+          child: ListTile(
+            onTap: onTap,
+            contentPadding: const EdgeInsets.only(left: 14, right: 4),
+            leading: CircleAvatar(
+              radius: 20,
+              backgroundColor: category.color.withValues(alpha: 0.18),
+              child: Icon(category.icon, color: category.color, size: 18),
             ),
-          ),
-          subtitle: Text(
-            [
-              if (onDate != null)
-                'Solo el ${AppTheme.formatDate(onDate)}'
-              else ...[
-                'Cada mes',
-                'día ${item.dayOfMonth}',
-              ],
-              if (method != null) method.label,
-              AppTheme.formatCurrency(item.amount),
-              ?doneLabel,
-            ].join(' · '),
-            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_doneThisMonth)
+            title: Text(
+              item.description.isEmpty ? category.name : item.description,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppTheme.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: Text(
+              [
+                if (onDate != null)
+                  'Solo el ${AppTheme.formatDate(onDate)}'
+                else ...[
+                  'Cada mes',
+                  'día ${item.dayOfMonth}',
+                ],
+                if (method != null) method.label,
+                AppTheme.formatCurrency(item.amount),
+                ?doneLabel,
+              ].join(' · '),
+              style: const TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 12,
+              ),
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_doneThisMonth)
+                  IconButton(
+                    key: Key('recurring-reopen-${item.id}'),
+                    tooltip: 'Reabrir este mes',
+                    icon: const Icon(
+                      Icons.replay_rounded,
+                      color: AppTheme.primary,
+                      size: 20,
+                    ),
+                    onPressed: onReopen,
+                  ),
+                Switch(value: item.active, onChanged: (_) => onToggle()),
                 IconButton(
-                  key: Key('recurring-reopen-${item.id}'),
-                  tooltip: 'Reabrir este mes',
+                  tooltip: 'Eliminar',
                   icon: const Icon(
-                    Icons.replay_rounded,
-                    color: AppTheme.primary,
+                    Icons.delete_outline_rounded,
+                    color: AppTheme.danger,
                     size: 20,
                   ),
-                  onPressed: onReopen,
+                  onPressed: onDelete,
                 ),
-              Switch(value: item.active, onChanged: (_) => onToggle()),
-              IconButton(
-                tooltip: 'Eliminar',
-                icon: const Icon(
-                  Icons.delete_outline_rounded,
-                  color: AppTheme.danger,
-                  size: 20,
-                ),
-                onPressed: onDelete,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -267,16 +267,57 @@ class _ExpectedDetailSheetState extends State<_ExpectedDetailSheet> {
     return null;
   }
 
-  /// Aviso tras cerrar el esperado, con "Deshacer" para recuperarlo.
+  /// Aviso tras cerrar el esperado: icono de estado, nombre y qué pasó, con
+  /// "Deshacer" para recuperarlo si fue un error.
   void _notifyClosed(
     ScaffoldMessengerState messenger,
     AppProvider provider,
-    ExpectedItem entry,
-    String message,
-  ) {
+    ExpectedItem entry, {
+    required IconData icon,
+    required Color color,
+    required String status,
+  }) {
     messenger.showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 16),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _nameOf(entry),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Text(
+                    status,
+                    style: const TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         action: SnackBarAction(
           label: 'Deshacer',
           onPressed: () async {
@@ -322,7 +363,14 @@ class _ExpectedDetailSheetState extends State<_ExpectedDetailSheet> {
     await _run(context, () async {
       await provider.confirmExpected(entry, result.amount, close: result.close);
       if (result.close) {
-        _notifyClosed(messenger, provider, entry, '${_nameOf(entry)} · pagado');
+        _notifyClosed(
+          messenger,
+          provider,
+          entry,
+          icon: Icons.check_circle_rounded,
+          color: AppTheme.success,
+          status: 'Pagado',
+        );
       }
     });
   }
@@ -378,7 +426,9 @@ class _ExpectedDetailSheetState extends State<_ExpectedDetailSheet> {
         messenger,
         provider,
         entry,
-        paid > 0 ? '$name · dado por pagado' : '$name · omitido este mes',
+        icon: paid > 0 ? Icons.check_circle_rounded : Icons.event_busy_rounded,
+        color: paid > 0 ? AppTheme.success : AppTheme.textSecondary,
+        status: paid > 0 ? 'Pagado' : 'Omitido este mes',
       );
     });
   }

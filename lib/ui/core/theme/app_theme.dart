@@ -140,6 +140,22 @@ class AppTheme {
         titleLarge: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
         titleMedium: TextStyle(color: textPrimary, fontWeight: FontWeight.w600),
       ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: cardBg,
+        behavior: SnackBarBehavior.floating,
+        elevation: 0,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: border),
+        ),
+        contentTextStyle: const TextStyle(
+          color: textPrimary,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
+        actionTextColor: primaryGlow,
+      ),
       dividerTheme: const DividerThemeData(color: border, thickness: 1),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(

@@ -117,7 +117,7 @@ void main() {
     expect(expenses.all.single.amount, 31.4);
     expect(find.text('Por pagar'), findsNothing);
     expect(find.byKey(const Key('expected-pay')), findsNothing);
-    expect(find.text('Luz · pagado'), findsOneWidget);
+    expect(find.text('Pagado'), findsOneWidget);
   });
 
   testWidgets('the detail sheet shows the expected amount and no payments', (
