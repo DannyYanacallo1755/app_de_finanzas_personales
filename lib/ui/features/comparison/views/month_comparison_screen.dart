@@ -10,6 +10,7 @@ import 'package:contador/ui/features/comparison/view_models/month_comparison_vie
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:contador/ui/core/widgets/section_label.dart';
 
 /// Evolución de ingresos, gastos y saldo en los últimos meses.
 class MonthComparisonScreen extends StatelessWidget {
@@ -60,7 +61,7 @@ class _MonthComparisonView extends StatelessWidget {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                   children: [
-                    const _SectionLabel('INGRESOS Y GASTOS'),
+                    const SectionLabel('INGRESOS Y GASTOS'),
                     const SizedBox(height: 12),
                     _BarsChart(comparison: comparison),
                     const SizedBox(height: 10),
@@ -90,14 +91,14 @@ class _MonthComparisonView extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 24),
-                    const _SectionLabel('MES A MES'),
+                    const SectionLabel('MES A MES'),
                     const SizedBox(height: 8),
                     for (final month in comparison.months.reversed)
                       _MonthRow(summary: month),
                     if (previous != null &&
                         comparison.categoryChanges.isNotEmpty) ...[
                       const SizedBox(height: 24),
-                      _SectionLabel(
+                      SectionLabel(
                           'CATEGORÍAS VS ${AppTheme.formatMonth(MonthKey.firstDay(previous.monthKey)).toUpperCase()}'),
                       const SizedBox(height: 8),
                       for (final change in comparison.categoryChanges)
@@ -105,25 +106,6 @@ class _MonthComparisonView extends StatelessWidget {
                     ],
                   ],
                 ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        color: AppTheme.textSecondary,
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 1.4,
-      ),
     );
   }
 }

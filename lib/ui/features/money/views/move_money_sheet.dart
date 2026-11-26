@@ -3,6 +3,7 @@ import 'package:contador/domain/models/payment_method.dart';
 import 'package:contador/ui/core/theme/app_theme.dart';
 import 'package:contador/ui/core/widgets/payment_method_style.dart';
 import 'package:flutter/material.dart';
+import 'package:contador/ui/core/widgets/app_sheet.dart';
 
 /// Mueve dinero entre banco y efectivo sin cambiar el total: un retiro en
 /// el cajero o un depósito. Devuelve el movimiento o `null` si se canceló.
@@ -25,15 +26,9 @@ class MoveMoneySheet extends StatefulWidget {
     required DateTime date,
     required double cashRemaining,
     required double bankRemaining,
-  }) => showModalBottomSheet<MoneyTransfer>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: AppTheme.cardBg,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
-    builder: (_) => MoveMoneySheet(
+  }) => showAppSheet<MoneyTransfer>(
+      context: context,
+      builder: (_) => MoveMoneySheet(
       date: date,
       cashRemaining: cashRemaining,
       bankRemaining: bankRemaining,
@@ -98,14 +93,7 @@ class _MoveMoneySheetState extends State<MoveMoneySheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppTheme.border,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
+            child: const SheetHandle(),
           ),
           const SizedBox(height: 20),
           const Text(

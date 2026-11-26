@@ -12,6 +12,8 @@ import 'package:contador/ui/features/month_close/view_models/month_close_view_mo
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:contador/ui/core/widgets/app_sheet.dart';
+import 'package:contador/ui/core/widgets/section_label.dart';
 
 /// Resumen de cierre de un mes: resultado, desglose, correcciones de última
 /// hora y traspaso del saldo al mes siguiente.
@@ -24,14 +26,8 @@ class MonthCloseSheet extends StatelessWidget {
     final budgets = context.read<BudgetRepository>();
     final expenses = context.read<ExpenseRepository>();
     final recurring = context.read<RecurringExpenseRepository>();
-    return showModalBottomSheet<bool>(
+    return showAppSheet<bool>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: AppTheme.cardBg,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
       builder: (_) => ChangeNotifierProvider(
         create: (_) => MonthCloseViewModel(
           monthKey: monthKey,
@@ -86,14 +82,7 @@ class MonthCloseSheet extends StatelessWidget {
         child: Column(
           children: [
             const SizedBox(height: 12),
-            Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppTheme.border,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
+            const SheetHandle(),
             Expanded(
               child: vm.loading
                   ? const Center(
@@ -102,7 +91,7 @@ class MonthCloseSheet extends StatelessWidget {
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
                       children: [
-                        _SectionLabel('RESUMEN DE ${monthName.toUpperCase()}'),
+                        SectionLabel('RESUMEN DE ${monthName.toUpperCase()}'),
                         const SizedBox(height: 12),
                         _ResultHeadline(balance: summary.balance),
                         if (!vm.alreadyClosed &&
@@ -117,7 +106,7 @@ class MonthCloseSheet extends StatelessWidget {
                         _Breakdown(summary: summary),
                         if (summary.topCategories.isNotEmpty) ...[
                           const SizedBox(height: 24),
-                          const _SectionLabel('EN QUÉ SE FUE'),
+                          const SectionLabel('EN QUÉ SE FUE'),
                           const SizedBox(height: 12),
                           for (final entry in summary.topCategories.take(3))
                             _CategoryShare(
@@ -126,8 +115,10 @@ class MonthCloseSheet extends StatelessWidget {
                               total: summary.totalSpent,
                             ),
                         ],
+                        // Un mes ya cerrado es de solo lectura.
+                        if (!vm.alreadyClosed) ...[
                         const SizedBox(height: 24),
-                        const _SectionLabel('¿OLVIDASTE ALGO?'),
+                        const SectionLabel('¿OLVIDASTE ALGO?'),
                         const SizedBox(height: 12),
                         Row(
                           children: [
@@ -150,9 +141,10 @@ class MonthCloseSheet extends StatelessWidget {
                             ),
                           ],
                         ),
+                        ],
                         if (vm.upcomingRecurring.isNotEmpty) ...[
                           const SizedBox(height: 24),
-                          _SectionLabel(
+                          SectionLabel(
                             'GASTOS ESPERADOS DE ${nextName.toUpperCase()}',
                           ),
                           const SizedBox(height: 8),
@@ -165,7 +157,7 @@ class MonthCloseSheet extends StatelessWidget {
                         ],
                         if (vm.asksForConfig) ...[
                           const SizedBox(height: 24),
-                          _SectionLabel(
+                          SectionLabel(
                             'CONFIGURACIÓN DE ${nextName.toUpperCase()}',
                           ),
                           const SizedBox(height: 12),
@@ -189,25 +181,6 @@ class MonthCloseSheet extends StatelessWidget {
             _BottomBar(vm: vm, nextName: nextName),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        color: AppTheme.textSecondary,
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 1.4,
       ),
     );
   }

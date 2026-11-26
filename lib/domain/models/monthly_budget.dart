@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'additional_income.dart';
+import 'debt_movement.dart';
 import 'money_transfer.dart';
 import 'payment_method.dart';
 
@@ -14,6 +15,9 @@ class MonthlyBudget {
 
   /// Retiros y depósitos entre efectivo y banco del mes.
   final List<MoneyTransfer> transfers;
+
+  /// Dinero de deudas del mes: préstamos recibidos (+) y abonos (−).
+  final List<DebtMovement> debtMovements;
   final double totalBudget;
   final bool useCategoryBudgets;
   final Map<String, double> categoryBudgets;
@@ -42,6 +46,7 @@ class MonthlyBudget {
     this.splitIncome = false,
     this.additionalIncomes = const [],
     this.transfers = const [],
+    this.debtMovements = const [],
     required this.totalBudget,
     this.useCategoryBudgets = false,
     this.categoryBudgets = const {},
@@ -64,6 +69,25 @@ class MonthlyBudget {
 
   double get totalIncome => income + totalAdditionalIncome;
 
+  /// Aún no se configuró: sin ingreso base ni presupuesto (puede tener ya
+  /// ingresos extra o movimientos anotados).
+  bool get isUnconfigured =>
+      income == 0 &&
+      !splitIncome &&
+      totalBudget == 0 &&
+      categoryBudgets.isEmpty &&
+      fortnightBudgets.isEmpty;
+
+  /// Préstamos recibidos en el mes.
+  double get debtIn => debtMovements
+      .where((m) => m.amount > 0)
+      .fold(0.0, (s, m) => s + m.amount);
+
+  /// Abonos a deudas en el mes (positivo; solo la parte que baja la deuda).
+  double get debtOut => debtMovements
+      .where((m) => m.amount < 0)
+      .fold(0.0, (s, m) => s - m.amount);
+
   /// Dinero con el que se cuenta en el mes: saldo anterior + ingresos.
   double get available => carryOver + totalIncome;
 
@@ -72,6 +96,7 @@ class MonthlyBudget {
   bool get hasMethodBreakdown =>
       splitIncome ||
       transfers.isNotEmpty ||
+      debtMovements.isNotEmpty ||
       additionalIncomes.any((income) => income.method != null);
 
   /// Lo que entró a [method] este mes: su parte del ingreso base, los
@@ -87,6 +112,9 @@ class MonthlyBudget {
     for (final transfer in transfers) {
       total += transfer.effectOn(method);
     }
+    for (final movement in debtMovements) {
+      if (movement.method == method) total += movement.amount;
+    }
     return total;
   }
 
@@ -97,6 +125,7 @@ class MonthlyBudget {
     'splitIncome': splitIncome,
     'additionalIncomes': additionalIncomes.map((e) => e.toMap()).toList(),
     'transfers': transfers.map((e) => e.toMap()).toList(),
+    'debtMovements': debtMovements.map((e) => e.toMap()).toList(),
     'totalBudget': totalBudget,
     'useCategoryBudgets': useCategoryBudgets,
     'categoryBudgets': categoryBudgets,
@@ -127,6 +156,11 @@ class MonthlyBudget {
       transfers:
           (data['transfers'] as List<dynamic>?)
               ?.map((e) => MoneyTransfer.fromMap(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      debtMovements:
+          (data['debtMovements'] as List<dynamic>?)
+              ?.map((e) => DebtMovement.fromMap(e as Map<String, dynamic>))
               .toList() ??
           [],
       totalBudget: (data['totalBudget'] as num?)?.toDouble() ?? 0.0,
@@ -168,6 +202,7 @@ class MonthlyBudget {
     bool? splitIncome,
     List<AdditionalIncome>? additionalIncomes,
     List<MoneyTransfer>? transfers,
+    List<DebtMovement>? debtMovements,
     double? totalBudget,
     bool? useCategoryBudgets,
     Map<String, double>? categoryBudgets,
@@ -190,6 +225,7 @@ class MonthlyBudget {
       splitIncome: splitIncome ?? this.splitIncome,
       additionalIncomes: additionalIncomes ?? this.additionalIncomes,
       transfers: transfers ?? this.transfers,
+      debtMovements: debtMovements ?? this.debtMovements,
       totalBudget: totalBudget ?? this.totalBudget,
       useCategoryBudgets: useCategoryBudgets ?? this.useCategoryBudgets,
       categoryBudgets: categoryBudgets ?? this.categoryBudgets,
@@ -231,6 +267,7 @@ class MonthlyBudget {
       .copyWith(
         additionalIncomes: config.additionalIncomes,
         transfers: transfers,
+        debtMovements: debtMovements,
         carryOver: carryOver,
         carryOverFrom: carryOverFrom,
         closed: closed,

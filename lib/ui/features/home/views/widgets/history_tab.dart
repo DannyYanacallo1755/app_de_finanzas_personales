@@ -39,11 +39,26 @@ class _HistoryTabState extends State<_HistoryTab> {
     final visible = _filter.apply(p.expenses);
     final visibleTotal = visible.fold(0.0, (s, e) => s + e.amount);
 
-    final Map<String, List<Expense>> grouped = {};
-    for (final e in visible) {
-      grouped.putIfAbsent(AppTheme.formatDate(e.date), () => []).add(e);
-    }
-    final entries = grouped.entries.toList();
+    // Préstamos y abonos del mes se ven junto a los gastos de su día (no
+    // cuando se filtra: los filtros son de gastos).
+    final movements = _filter.isActive
+        ? const <DebtMovement>[]
+        : p.debtMovements;
+    final days = <DateTime>{
+      for (final e in visible) DateTime(e.date.year, e.date.month, e.date.day),
+      for (final m in movements)
+        DateTime(m.date.year, m.date.month, m.date.day),
+    }.toList()..sort((a, b) => b.compareTo(a));
+    bool sameDay(DateTime a, DateTime b) =>
+        a.year == b.year && a.month == b.month && a.day == b.day;
+    final entries = [
+      for (final day in days)
+        (
+          key: AppTheme.formatDate(day),
+          value: visible.where((e) => sameDay(e.date, day)).toList(),
+          movements: movements.where((m) => sameDay(m.date, day)).toList(),
+        ),
+    ];
 
     return CustomScrollView(
       slivers: [
@@ -51,20 +66,30 @@ class _HistoryTabState extends State<_HistoryTab> {
           pinned: true,
           backgroundColor: AppTheme.background,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                color: AppTheme.textSecondary, size: 18),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: AppTheme.textSecondary,
+              size: 18,
+            ),
             onPressed: widget.onBack,
           ),
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Historial',
-                  style: TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontWeight: FontWeight.bold)),
-              Text(AppTheme.formatMonth(p.selectedMonth),
-                  style: const TextStyle(
-                      color: AppTheme.textSecondary, fontSize: 12)),
+              const Text(
+                'Historial',
+                style: TextStyle(
+                  color: AppTheme.textPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                AppTheme.formatMonth(p.selectedMonth),
+                style: const TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 12,
+                ),
+              ),
             ],
           ),
         ),
@@ -80,13 +105,17 @@ class _HistoryTabState extends State<_HistoryTab> {
                     style: const TextStyle(color: AppTheme.textPrimary),
                     decoration: InputDecoration(
                       hintText: 'Buscar gasto o categoría',
-                      prefixIcon: const Icon(Icons.search_rounded,
-                          color: AppTheme.textSecondary),
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        color: AppTheme.textSecondary,
+                      ),
                       suffixIcon: _filter.query.isEmpty
                           ? null
                           : IconButton(
-                              icon: const Icon(Icons.close_rounded,
-                                  color: AppTheme.textSecondary),
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                color: AppTheme.textSecondary,
+                              ),
                               onPressed: () {
                                 _searchController.clear();
                                 _setQuery('');
@@ -114,21 +143,29 @@ class _HistoryTabState extends State<_HistoryTab> {
         ),
         if (p.loading)
           const SliverFillRemaining(
-              child: Center(
-                  child:
-                      CircularProgressIndicator(color: AppTheme.primary)))
-        else if (p.expenses.isEmpty)
+            child: Center(
+              child: CircularProgressIndicator(color: AppTheme.primary),
+            ),
+          )
+        else if (p.expenses.isEmpty && p.debtMovements.isEmpty)
           const SliverFillRemaining(
             child: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.receipt_long_rounded,
-                      size: 64, color: AppTheme.surface),
+                  Icon(
+                    Icons.receipt_long_rounded,
+                    size: 64,
+                    color: AppTheme.surface,
+                  ),
                   SizedBox(height: 16),
-                  Text('Sin gastos este mes',
-                      style: TextStyle(
-                          color: AppTheme.textSecondary, fontSize: 16)),
+                  Text(
+                    'Sin gastos este mes',
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 16,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -140,16 +177,25 @@ class _HistoryTabState extends State<_HistoryTab> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.search_off_rounded,
-                      size: 56, color: AppTheme.surface),
+                  const Icon(
+                    Icons.search_off_rounded,
+                    size: 56,
+                    color: AppTheme.surface,
+                  ),
                   const SizedBox(height: 12),
-                  const Text('Ningún gasto coincide',
-                      style: TextStyle(
-                          color: AppTheme.textSecondary, fontSize: 15)),
+                  const Text(
+                    'Ningún gasto coincide',
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 15,
+                    ),
+                  ),
                   TextButton(
                     onPressed: _clearFilters,
-                    child: const Text('Limpiar filtros',
-                        style: TextStyle(color: AppTheme.primary)),
+                    child: const Text(
+                      'Limpiar filtros',
+                      style: TextStyle(color: AppTheme.primary),
+                    ),
                   ),
                 ],
               ),
@@ -164,59 +210,74 @@ class _HistoryTabState extends State<_HistoryTab> {
                   '${visible.length} de ${p.expenses.length} gastos · '
                   '${AppTheme.formatCurrency(visibleTotal)}',
                   style: const TextStyle(
-                      color: AppTheme.textSecondary, fontSize: 12),
+                    color: AppTheme.textSecondary,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ),
           SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, i) {
-                final entry = entries[i];
-                final dayTotal = entry.value.fold(0.0, (s, e) => s + e.amount);
+            delegate: SliverChildBuilderDelegate((context, i) {
+              final entry = entries[i];
+              final dayTotal = entry.value.fold(0.0, (s, e) => s + e.amount);
 
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(entry.key,
-                              style: const TextStyle(
-                                  color: AppTheme.textSecondary,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13)),
-                          Text('-${AppTheme.formatCurrency(dayTotal)}',
-                              style: const TextStyle(
-                                  color: AppTheme.danger,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13)),
-                        ],
-                      ),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          entry.key,
+                          style: const TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                        if (dayTotal > 0)
+                          Text(
+                            '-${AppTheme.formatCurrency(dayTotal)}',
+                            style: const TextStyle(
+                              color: AppTheme.danger,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                      ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        children: entry.value
-                            .map((e) => ExpenseTile(
-                                  expense: e,
-                                  onTap: () => Navigator.push(
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      children: [
+                        for (final m in entry.movements)
+                          _DebtMovementTile(movement: m),
+                        ...entry.value.map(
+                          (e) => ExpenseTile(
+                            expense: e,
+                            onTap: p.isReadOnly
+                                ? null
+                                : () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                        builder: (_) =>
-                                            AddExpenseScreen(existing: e)),
+                                      builder: (_) =>
+                                          AddExpenseScreen(existing: e),
+                                    ),
                                   ),
-                                  onDelete: () => p.deleteExpense(e),
-                                ))
-                            .toList(),
-                      ),
+                            onDelete: p.canDeleteExpense(e)
+                                ? () => p.deleteExpense(e)
+                                : null,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                );
-              },
-              childCount: entries.length,
-            ),
+                  ),
+                ],
+              );
+            }, childCount: entries.length),
           ),
         ],
         const SliverToBoxAdapter(child: SizedBox(height: 100)),

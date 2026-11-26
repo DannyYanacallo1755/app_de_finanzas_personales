@@ -1,17 +1,41 @@
 import 'dart:async';
 
 import 'package:contador/data/repositories/budget_repository.dart';
+import 'package:contador/data/repositories/contact_repository.dart';
+import 'package:contador/data/repositories/debt_repository.dart';
 import 'package:contador/data/repositories/expense_repository.dart';
 import 'package:contador/domain/models/additional_income.dart';
+import 'package:contador/domain/models/contact.dart';
+import 'package:contador/domain/models/debt.dart';
+import 'package:contador/domain/models/debt_movement.dart';
 import 'package:contador/domain/models/expense.dart';
 import 'package:contador/domain/models/money_transfer.dart';
+import 'package:contador/domain/models/month_closed_exception.dart';
 import 'package:contador/domain/models/month_key.dart';
 import 'package:contador/domain/models/month_summary.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
 import 'package:contador/domain/models/payment_method.dart';
+import 'package:contador/domain/use_cases/debt_service.dart';
 import 'package:contador/domain/use_cases/expected_expense_service.dart';
 import 'package:contador/domain/use_cases/month_closing_service.dart';
 import 'package:flutter/foundation.dart';
+
+export 'package:contador/domain/models/month_closed_exception.dart';
+export 'package:contador/domain/use_cases/debt_service.dart'
+    show
+        DebtAmountBelowPaidException,
+        DebtDue,
+        DebtHasPaymentsException,
+        DebtLinkedExpenseException,
+        MonthNotStartedException;
+
+/// El contacto tiene deudas abiertas: no se puede borrar.
+class ContactInUseException implements Exception {
+  const ContactInUseException();
+
+  static const message =
+      'Este contacto tiene deudas abiertas. Ciérralas o cámbialas primero.';
+}
 
 class AppProvider extends ChangeNotifier {
   AppProvider({
@@ -19,11 +43,23 @@ class AppProvider extends ChangeNotifier {
     required ExpenseRepository expenses,
     required MonthClosingService closing,
     ExpectedExpenseService? expected,
+    DebtRepository? debts,
+    ContactRepository? contacts,
     DateTime Function()? clock,
   }) : _budgets = budgets,
        _expensesRepo = expenses,
        _closing = closing,
        _expected = expected,
+       _debtsRepo = debts,
+       _contactsRepo = contacts,
+       _debtService = debts == null
+           ? null
+           : DebtService(
+               debts: debts,
+               budgets: budgets,
+               expenses: expenses,
+               clock: clock,
+             ),
        _clock = clock ?? DateTime.now {
     final now = _clock();
     _selectedMonth = DateTime(now.year, now.month);
@@ -33,6 +69,9 @@ class AppProvider extends ChangeNotifier {
   final ExpenseRepository _expensesRepo;
   final MonthClosingService _closing;
   final ExpectedExpenseService? _expected;
+  final DebtRepository? _debtsRepo;
+  final ContactRepository? _contactsRepo;
+  final DebtService? _debtService;
   final DateTime Function() _clock;
 
   late DateTime _selectedMonth;
@@ -43,6 +82,10 @@ class AppProvider extends ChangeNotifier {
   int _loadGeneration = 0;
   String? _pendingCloseMonthKey;
   List<ExpectedItem> _expectedItems = const [];
+  List<Debt> _debts = const [];
+  List<Contact> _contacts = const [];
+  StreamSubscription<List<Debt>>? _debtsSub;
+  StreamSubscription<List<Contact>>? _contactsSub;
   bool _disposed = false;
 
   DateTime get selectedMonth => _selectedMonth;
@@ -61,6 +104,9 @@ class AppProvider extends ChangeNotifier {
   bool get isCurrentMonth => monthKey == MonthKey.of(_clock());
 
   bool get isSelectedMonthClosed => _budget?.closed ?? false;
+
+  /// El mes que se ve está cerrado: la UI no ofrece editarlo.
+  bool get isReadOnly => isSelectedMonthClosed;
 
   /// Quincena en curso (1 o 2). Solo existe cuando se ve el mes actual.
   int? get activeFortnight {
@@ -114,6 +160,219 @@ class AppProvider extends ChangeNotifier {
   /// parciales).
   double get expectedPendingTotal =>
       expectedItems.fold(0.0, (sum, entry) => sum + entry.remaining);
+
+  // ─── Deudas ───────────────────────────────────────────────────────────────
+
+  /// La función de deudas está disponible (hay repositorio).
+  bool get debtsEnabled => _debtService != null;
+
+  /// Todas las deudas, de la más reciente a la más antigua.
+  List<Debt> get debts => _debts;
+
+  List<Debt> get openDebts => _debts.where((d) => d.isOpen).toList();
+
+  List<Debt> get closedDebts => _debts.where((d) => !d.isOpen).toList();
+
+  /// Lo que falta pagar de todas las deudas abiertas.
+  double get totalOwed => openDebts.fold(0.0, (sum, d) => sum + d.remaining);
+
+  bool get hasOverdueDebt => openDebts.any((d) => d.isOverdue(_clock()));
+
+  Debt? debtById(String id) {
+    for (final d in _debts) {
+      if (d.id == id) return d;
+    }
+    return null;
+  }
+
+  List<Contact> get contacts => _contacts;
+
+  Contact? contactById(String? id) {
+    if (id == null) return null;
+    for (final c in _contacts) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  /// Préstamos recibidos y abonos del mes que se ve.
+  List<DebtMovement> get debtMovements => _budget?.debtMovements ?? const [];
+
+  /// Cuotas de deudas por pagar en el mes actual (y la del anterior sin
+  /// cubrir). Solo se muestran al ver el mes actual.
+  List<DebtDue> get dueInstallments => isCurrentMonth
+      ? DebtService.dueInstallments(_debts, MonthKey.of(_clock()), _clock())
+      : const [];
+
+  /// Se puede borrar el gasto deslizándolo: no es de un mes cerrado ni de
+  /// intereses, y si es a deber, su deuda aún no tiene abonos.
+  bool canDeleteExpense(Expense expense) {
+    if (isReadOnly) return false;
+    final debtId = expense.debtId;
+    if (debtId == null) return true;
+    if (!expense.isOnCredit) return false;
+    return debtById(debtId)?.payments.isEmpty ?? true;
+  }
+
+  /// Todo lo que hay por pagar este mes: gastos esperados y cuotas.
+  double get pendingTotal =>
+      expectedPendingTotal +
+      dueInstallments.fold(0.0, (sum, due) => sum + due.amount);
+
+  DebtService get _debtsOrThrow {
+    final service = _debtService;
+    if (service == null) throw StateError('Deudas no disponibles');
+    return service;
+  }
+
+  /// Me prestaron dinero: entra a [method] en [date].
+  Future<Debt> createLoan({
+    required String title,
+    Contact? contact,
+    required double amount,
+    required DateTime date,
+    required PaymentMethod method,
+    DateTime? dueDate,
+    Installment? installment,
+    String? note,
+  }) async {
+    final debt = await _debtsOrThrow.createLoan(
+      title: title,
+      contactId: contact?.id,
+      contactName: contact?.name,
+      amount: amount,
+      date: date,
+      method: method,
+      dueDate: dueDate,
+      installment: installment,
+      note: note,
+    );
+    await _afterMonthChanged(MonthKey.of(date));
+    return debt;
+  }
+
+  /// Gasto nuevo que alguien pagó por mí: cuenta en el presupuesto, el
+  /// dinero sale al abonarlo.
+  Future<Debt> addOwedExpense(
+    Expense expense, {
+    Contact? contact,
+    DateTime? dueDate,
+    Installment? installment,
+  }) async {
+    final result = await _debtsOrThrow.createOwed(
+      expense,
+      contactId: contact?.id,
+      contactName: contact?.name,
+      dueDate: dueDate,
+      installment: installment,
+    );
+    await _afterMonthChanged(MonthKey.of(expense.date));
+    return result.debt;
+  }
+
+  /// Un gasto que ya existía (pagado en efectivo/banco o sin método) pasa a
+  /// ser "lo debo" con los datos de [updated].
+  Future<Debt> convertExpenseToOwed(
+    Expense previous,
+    Expense updated, {
+    Contact? contact,
+    DateTime? dueDate,
+    Installment? installment,
+  }) async {
+    if (previous.debtId != null) throw const DebtLinkedExpenseException();
+    for (final key in {MonthKey.of(previous.date), MonthKey.of(updated.date)}) {
+      await _ensureOpen(key);
+    }
+    final result = await _debtsOrThrow.createOwed(
+      updated,
+      contactId: contact?.id,
+      contactName: contact?.name,
+      dueDate: dueDate,
+      installment: installment,
+      saveExpense: false,
+    );
+    await _expensesRepo.update(result.expense);
+    final keys = {
+      MonthKey.of(previous.date),
+      MonthKey.of(updated.date),
+    }.toList()..sort();
+    for (final key in keys) {
+      await _afterMonthChanged(key);
+    }
+    _refreshIfLinked(result.expense);
+    return result.debt;
+  }
+
+  Future<Debt> payDebt(
+    Debt debt, {
+    required double amount,
+    required DateTime date,
+    required PaymentMethod method,
+  }) async {
+    final updated = await _debtsOrThrow.pay(
+      debt,
+      amount: amount,
+      date: date,
+      method: method,
+    );
+    await _afterMonthChanged(MonthKey.of(date));
+    return updated;
+  }
+
+  Future<Debt> undoDebtPayment(Debt debt, String paymentId) async {
+    final current = debtById(debt.id) ?? debt;
+    DateTime? date;
+    for (final p in current.payments) {
+      if (p.id == paymentId) date = p.date;
+    }
+    final updated = await _debtsOrThrow.undoPayment(current, paymentId);
+    if (date != null) await _afterMonthChanged(MonthKey.of(date));
+    return updated;
+  }
+
+  Future<Debt> updateDebt(Debt previous, Debt updated) async {
+    final result = await _debtsOrThrow.update(previous, updated);
+    final keys = {
+      MonthKey.of(previous.date),
+      MonthKey.of(updated.date),
+    }.toList()..sort();
+    for (final key in keys) {
+      await _afterMonthChanged(key);
+    }
+    return result;
+  }
+
+  Future<Debt> forgiveDebt(Debt debt) => _debtsOrThrow.forgive(debt);
+
+  Future<Debt> reopenDebt(Debt debt) => _debtsOrThrow.reopen(debt);
+
+  Future<void> deleteDebt(Debt debt, {bool deleteExpense = true}) async {
+    await _debtsOrThrow.delete(debt, deleteExpense: deleteExpense);
+    await _afterMonthChanged(MonthKey.of(debt.date));
+  }
+
+  /// Guarda el contacto (nuevo si su id está vacío) y devuelve el guardado.
+  Future<Contact> saveContact(Contact contact) async {
+    final repo = _contactsRepo;
+    if (repo == null) throw StateError('Contactos no disponibles');
+    final id = await repo.save(contact);
+    final saved = contact.copyWith(id: id);
+    // El nombre guardado en las deudas sigue al contacto.
+    for (final debt in _debts.where((d) => d.contactId == id)) {
+      if (debt.contactName != saved.name) {
+        await _debtsRepo?.save(debt.copyWith(contactName: saved.name));
+      }
+    }
+    return saved;
+  }
+
+  /// Borra un contacto sin deudas abiertas; las cerradas conservan su nombre.
+  Future<void> deleteContact(Contact contact) async {
+    if (openDebts.any((d) => d.contactId == contact.id)) {
+      throw const ContactInUseException();
+    }
+    await _contactsRepo?.delete(contact.id);
+  }
 
   // ─── Income ───────────────────────────────────────────────────────────────
 
@@ -205,6 +464,18 @@ class AppProvider extends ChangeNotifier {
   // ─── Init & Load ─────────────────────────────────────────────────────────
 
   Future<void> init() async {
+    _debtsSub = _debtsRepo?.watchAll().listen((list) {
+      _debts = list;
+      if (!_disposed) notifyListeners();
+    }, onError: (Object e) => debugPrint('No se pudieron leer las deudas: $e'));
+    _contactsSub = _contactsRepo?.watchAll().listen(
+      (list) {
+        _contacts = list;
+        if (!_disposed) notifyListeners();
+      },
+      onError: (Object e) =>
+          debugPrint('No se pudieron leer los contactos: $e'),
+    );
     await _loadMonth();
     await refreshPendingClose();
     // Los gastos esperados se cargan en segundo plano: la app no espera a la
@@ -381,6 +652,7 @@ class AppProvider extends ChangeNotifier {
   /// estado de cierre del mes.
   Future<void> saveBudgetConfig(MonthlyBudget config) async {
     final key = config.monthKey;
+    await _ensureOpen(key);
     final stored =
         await _budgets.getBudget(key) ??
         MonthlyBudget(monthKey: key, totalBudget: 0);
@@ -389,6 +661,7 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> addAdditionalIncome(String key, AdditionalIncome income) async {
+    await _ensureOpen(key);
     final stored =
         await _budgets.getBudget(key) ??
         MonthlyBudget(monthKey: key, totalBudget: 0);
@@ -399,6 +672,7 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> removeAdditionalIncome(String key, String id) async {
+    await _ensureOpen(key);
     final stored = await _budgets.getBudget(key);
     if (stored == null) return;
     await _budgets.saveBudget(
@@ -415,6 +689,7 @@ class AppProvider extends ChangeNotifier {
   /// Un movimiento no cambia el saldo total, solo lo que hay en efectivo y
   /// en banco: no hace falta recalcular meses cerrados.
   Future<void> addTransfer(String key, MoneyTransfer transfer) async {
+    await _ensureOpen(key);
     final stored =
         await _budgets.getBudget(key) ??
         MonthlyBudget(monthKey: key, totalBudget: 0);
@@ -425,6 +700,7 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> removeTransfer(String key, String id) async {
+    await _ensureOpen(key);
     final stored = await _budgets.getBudget(key);
     if (stored == null) return;
     await _budgets.saveBudget(
@@ -447,17 +723,34 @@ class AppProvider extends ChangeNotifier {
   // ─── Expenses ────────────────────────────────────────────────────────────
 
   Future<void> addExpense(Expense expense) async {
+    await _ensureOpen(MonthKey.of(expense.date));
     await _expensesRepo.add(expense);
     await _afterMonthChanged(MonthKey.of(expense.date));
     _refreshIfLinked(expense);
   }
 
   Future<void> updateExpense(Expense previous, Expense updated) async {
-    await _expensesRepo.update(updated);
+    // Un gasto ligado a una deuda la mantiene al día (o la borra si pasó a
+    // efectivo/banco); los de intereses no se editan aquí.
+    if (previous.debtId != null) {
+      for (final key in {
+        MonthKey.of(previous.date),
+        MonthKey.of(updated.date),
+      }) {
+        await _ensureOpen(key);
+      }
+      final service = _debtService;
+      if (service == null) throw const DebtLinkedExpenseException();
+      updated = await service.onExpenseEdited(previous, updated);
+    }
     final keys = {
       MonthKey.of(previous.date),
       MonthKey.of(updated.date),
     }.toList()..sort();
+    for (final key in keys) {
+      await _ensureOpen(key);
+    }
+    await _expensesRepo.update(updated);
     for (final key in keys) {
       await _afterMonthChanged(key);
     }
@@ -465,9 +758,28 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> deleteExpense(Expense expense) async {
+    await _ensureOpen(MonthKey.of(expense.date));
+    if (expense.debtId != null) {
+      final service = _debtService;
+      if (service == null) throw const DebtLinkedExpenseException();
+      await service.onExpenseDeleted(expense);
+    }
     await _expensesRepo.delete(expense.id);
     await _afterMonthChanged(MonthKey.of(expense.date));
     _refreshIfLinked(expense);
+  }
+
+  /// Lanza [MonthClosedException] si [key] está cerrado. Es el respaldo de
+  /// la UI (que ya oculta la edición); si no se puede leer el mes, no bloquea.
+  Future<void> _ensureOpen(String key) async {
+    final MonthlyBudget? stored;
+    try {
+      stored = await _budgets.getBudget(key);
+    } catch (e) {
+      debugPrint('No se pudo revisar si $key está cerrado: $e');
+      return;
+    }
+    if (stored?.closed ?? false) throw MonthClosedException(key);
   }
 
   /// Un gasto ligado a un esperado cambia lo pagado de este: se recarga la
@@ -495,6 +807,8 @@ class AppProvider extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _expensesSub?.cancel();
+    _debtsSub?.cancel();
+    _contactsSub?.cancel();
     super.dispose();
   }
 }

@@ -28,12 +28,26 @@ class _MonthPicker extends StatelessWidget {
                 color: AppTheme.textSecondary, size: 18),
           ),
           const SizedBox(width: 6),
-          Text(
-            AppTheme.formatMonth(provider.selectedMonth),
-            style: const TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 13,
-                fontWeight: FontWeight.w600),
+          // Tocar el mes abre el calendario para saltar a cualquier mes.
+          GestureDetector(
+            key: const Key('month-picker-open-calendar'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _MonthCalendarSheet.show(context, provider),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  AppTheme.formatMonth(provider.selectedMonth),
+                  style: const TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(width: 3),
+                const Icon(Icons.expand_more_rounded,
+                    color: AppTheme.textSecondary, size: 16),
+              ],
+            ),
           ),
           const SizedBox(width: 6),
           GestureDetector(

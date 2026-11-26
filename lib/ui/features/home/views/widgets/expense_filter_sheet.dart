@@ -8,13 +8,8 @@ class _ExpenseFilterSheet extends StatefulWidget {
 
   static Future<ExpenseFilter?> show(
       BuildContext context, ExpenseFilter initial) {
-    return showModalBottomSheet<ExpenseFilter>(
+    return showAppSheet<ExpenseFilter>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: AppTheme.cardBg,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (_) => _ExpenseFilterSheet(initial: initial),
     );
   }

@@ -6,6 +6,7 @@ class _AppDrawer extends StatelessWidget {
   final VoidCallback onHistory;
   final VoidCallback onCloseMonth;
   final VoidCallback onRecurring;
+  final VoidCallback onDebts;
   final VoidCallback onCompare;
   final void Function(BuildContext ctx) onSettings;
 
@@ -13,6 +14,7 @@ class _AppDrawer extends StatelessWidget {
     required this.onHistory,
     required this.onCloseMonth,
     required this.onRecurring,
+    required this.onDebts,
     required this.onCompare,
     required this.onSettings,
   });
@@ -82,6 +84,14 @@ class _AppDrawer extends StatelessWidget {
               label: 'Gastos esperados',
               onTap: onRecurring,
             ),
+            if (p.debtsEnabled)
+              _DrawerItem(
+                icon: Icons.handshake_rounded,
+                label: p.totalOwed > 0
+                    ? 'Deudas · ${AppTheme.formatCurrency(p.totalOwed)}'
+                    : 'Deudas',
+                onTap: onDebts,
+              ),
             _DrawerItem(
               icon: Icons.tune_rounded,
               label: 'Configuración',

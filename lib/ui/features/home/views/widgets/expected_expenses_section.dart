@@ -12,7 +12,8 @@ class _ExpectedExpensesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = provider.expectedItems;
-    if (items.isEmpty) return const SizedBox.shrink();
+    final dues = provider.dueInstallments;
+    if (items.isEmpty && dues.isEmpty) return const SizedBox.shrink();
 
     // Vencidos primero; dentro de cada grupo, por fecha.
     final sorted = [
@@ -42,7 +43,7 @@ class _ExpectedExpensesSection extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  AppTheme.formatCurrency(provider.expectedPendingTotal),
+                  AppTheme.formatCurrency(provider.pendingTotal),
                   style: const TextStyle(
                     color: AppTheme.textSecondary,
                     fontSize: 13,
@@ -60,7 +61,21 @@ class _ExpectedExpensesSection extends StatelessWidget {
               key: ValueKey('expected-${entry.item.id}-${entry.monthKey}'),
               entry: entry,
               today: provider.today,
-              onTap: () => _ExpectedDetailSheet.show(context, entry),
+              onTap: () => _ExpectedDetailSheet.show(
+                context,
+                entry,
+                ScaffoldMessenger.of(context),
+              ),
+            ),
+          // Cuotas de deudas: vencidas primero, luego por fecha.
+          for (final due in [
+            ...dues.where((d) => d.isDue),
+            ...dues.where((d) => !d.isDue),
+          ])
+            _DebtDueTile(
+              key: ValueKey('due-${due.debt.id}-${due.monthKey}'),
+              due: due,
+              today: provider.today,
             ),
         ],
       ),
@@ -234,22 +249,25 @@ class _ExpectedTile extends StatelessWidget {
 class _ExpectedDetailSheet extends StatefulWidget {
   final String itemId;
   final String monthKey;
-  const _ExpectedDetailSheet({required this.itemId, required this.monthKey});
+  final ScaffoldMessengerState rootMessenger;
+  const _ExpectedDetailSheet({
+    required this.itemId,
+    required this.monthKey,
+    required this.rootMessenger,
+  });
 
-  static Future<void> show(BuildContext context, ExpectedItem entry) =>
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        backgroundColor: AppTheme.cardBg,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        builder: (_) => _ExpectedDetailSheet(
-          itemId: entry.item.id,
-          monthKey: entry.monthKey,
-        ),
-      );
+  static Future<void> show(
+    BuildContext context,
+    ExpectedItem entry,
+    ScaffoldMessengerState rootMessenger,
+  ) => showAppSheet<void>(
+      context: context,
+      builder: (_) => _ExpectedDetailSheet(
+      itemId: entry.item.id,
+      monthKey: entry.monthKey,
+      rootMessenger: rootMessenger,
+    ),
+  );
 
   @override
   State<_ExpectedDetailSheet> createState() => _ExpectedDetailSheetState();
@@ -336,7 +354,7 @@ class _ExpectedDetailSheetState extends State<_ExpectedDetailSheet> {
     BuildContext context,
     Future<void> Function() action,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = widget.rootMessenger;
     setState(() => _busy = true);
     try {
       await action();
@@ -357,7 +375,7 @@ class _ExpectedDetailSheetState extends State<_ExpectedDetailSheet> {
     AppProvider provider,
     ExpectedItem entry,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = widget.rootMessenger;
     final result = await _PayDialog.show(context, entry);
     if (result == null || !context.mounted) return;
     await _run(context, () async {
@@ -380,7 +398,7 @@ class _ExpectedDetailSheetState extends State<_ExpectedDetailSheet> {
     AppProvider provider,
     ExpectedItem entry,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = widget.rootMessenger;
     final paid = entry.paid;
     final name = _nameOf(entry);
     final confirmed = await showDialog<bool>(
@@ -460,14 +478,7 @@ class _ExpectedDetailSheetState extends State<_ExpectedDetailSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppTheme.border,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
+            child: const SheetHandle(),
           ),
           const SizedBox(height: 20),
           Row(

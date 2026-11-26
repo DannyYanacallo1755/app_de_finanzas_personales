@@ -11,6 +11,10 @@ class Expense {
   final PaymentMethod? paymentMethod; // null = sin especificar
   final String? recurringId; // gasto fijo que lo generó
 
+  /// Deuda a la que pertenece: un gasto que debo (sin método) o los
+  /// intereses de un abono (con método).
+  final String? debtId;
+
   Expense({
     required this.id,
     required this.amount,
@@ -19,7 +23,12 @@ class Expense {
     required this.date,
     this.paymentMethod,
     this.recurringId,
+    this.debtId,
   });
+
+  /// Gasto que debo: cuenta en el presupuesto, pero el dinero aún no sale
+  /// de efectivo ni de banco (sale al abonar la deuda).
+  bool get isOnCredit => debtId != null && paymentMethod == null;
 
   String get monthKey =>
       '${date.year}-${date.month.toString().padLeft(2, '0')}';
@@ -31,6 +40,7 @@ class Expense {
         'date': Timestamp.fromDate(date),
         'paymentMethod': paymentMethod?.name,
         'recurringId': recurringId,
+        'debtId': debtId,
       };
 
   factory Expense.fromDoc(DocumentSnapshot doc) =>
@@ -45,6 +55,7 @@ class Expense {
       date: (data['date'] as Timestamp).toDate(),
       paymentMethod: PaymentMethod.fromName(data['paymentMethod'] as String?),
       recurringId: data['recurringId'] as String?,
+      debtId: data['debtId'] as String?,
     );
   }
 
@@ -63,6 +74,7 @@ class Expense {
       date: date ?? this.date,
       paymentMethod: paymentMethod,
       recurringId: recurringId,
+      debtId: debtId,
     );
   }
 }

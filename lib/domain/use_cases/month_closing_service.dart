@@ -71,11 +71,26 @@ class MonthClosingService {
     );
 
     final nextKey = MonthKey.next(monthKey);
-    final next =
-        await _budgets.getBudget(nextKey) ??
-        (copyConfig
-            ? budget.asTemplateFor(nextKey)
-            : MonthlyBudget(monthKey: nextKey, totalBudget: 0));
+    final stored = await _budgets.getBudget(nextKey);
+    final MonthlyBudget next;
+    if (stored == null) {
+      next = copyConfig
+          ? budget.asTemplateFor(nextKey)
+          : MonthlyBudget(monthKey: nextKey, totalBudget: 0);
+    } else if (copyConfig && stored.isUnconfigured) {
+      // El mes siguiente solo tenía movimientos (un abono, un ingreso
+      // extra…): recibe la configuración y los conserva.
+      next = budget
+          .asTemplateFor(nextKey)
+          .copyWith(
+            additionalIncomes: stored.additionalIncomes,
+            transfers: stored.transfers,
+            debtMovements: stored.debtMovements,
+            closeDismissed: stored.closeDismissed,
+          );
+    } else {
+      next = stored;
+    }
     final updatedNext = next.copyWith(
       carryOver: summary.balance,
       carryOverFrom: monthKey,

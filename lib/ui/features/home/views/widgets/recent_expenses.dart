@@ -16,12 +16,16 @@ class _RecentExpenses extends StatelessWidget {
         child: Center(
           child: Column(
             children: [
-              Icon(Icons.receipt_long_rounded,
-                  size: 48, color: AppTheme.surface),
+              Icon(
+                Icons.receipt_long_rounded,
+                size: 48,
+                color: AppTheme.surface,
+              ),
               const SizedBox(height: 12),
-              const Text('Sin gastos este mes',
-                  style:
-                      TextStyle(color: AppTheme.textSecondary, fontSize: 14)),
+              const Text(
+                'Sin gastos este mes',
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
+              ),
             ],
           ),
         ),
@@ -32,15 +36,22 @@ class _RecentExpenses extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: expenses
-            .map((e) => ExpenseTile(
-                  expense: e,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => AddExpenseScreen(existing: e)),
-                  ),
-                  onDelete: () => provider.deleteExpense(e),
-                ))
+            .map(
+              (e) => ExpenseTile(
+                expense: e,
+                onTap: provider.isReadOnly
+                    ? null
+                    : () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AddExpenseScreen(existing: e),
+                        ),
+                      ),
+                onDelete: provider.canDeleteExpense(e)
+                    ? () => provider.deleteExpense(e)
+                    : null,
+              ),
+            )
             .toList(),
       ),
     );

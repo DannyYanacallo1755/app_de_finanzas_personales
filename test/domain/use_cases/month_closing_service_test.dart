@@ -1,6 +1,8 @@
 import 'package:contador/domain/models/additional_income.dart';
 import 'package:contador/domain/models/expense.dart';
+import 'package:contador/domain/models/debt_movement.dart';
 import 'package:contador/domain/models/monthly_budget.dart';
+import 'package:contador/domain/models/payment_method.dart';
 import 'package:contador/domain/use_cases/month_closing_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -295,4 +297,39 @@ void main() {
       expect(budgets.saveCount, 0);
     });
   });
+
+  test(
+    'closing copies the config onto a next month that only has movements',
+    () async {
+      final budgets = InMemoryBudgetRepository();
+      final expenses = InMemoryExpenseRepository();
+      final service = MonthClosingService(budgets: budgets, expenses: expenses);
+      budgets.budgets['2026-11'] = MonthlyBudget(
+        monthKey: '2026-11',
+        income: 1000,
+        totalBudget: 700,
+      );
+      budgets.budgets['2026-12'] = MonthlyBudget(
+        monthKey: '2026-12',
+        totalBudget: 0,
+        debtMovements: [
+          DebtMovement(
+            debtId: 'd1',
+            amount: -50,
+            method: PaymentMethod.bank,
+            date: DateTime(2026, 12, 2),
+            label: 'Abono',
+          ),
+        ],
+      );
+
+      await service.closeMonth('2026-11', copyConfig: true);
+
+      final dec = budgets.budgets['2026-12']!;
+      expect(dec.income, 1000);
+      expect(dec.totalBudget, 700);
+      expect(dec.debtMovements, hasLength(1));
+      expect(dec.carryOver, 1000);
+    },
+  );
 }

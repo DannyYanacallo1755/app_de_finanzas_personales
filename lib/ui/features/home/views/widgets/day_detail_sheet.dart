@@ -564,6 +564,15 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
                         expense: e,
                         isLast: i == expenses.length - 1);
                   }),
+                  // Préstamos y abonos de ese día (no son gastos).
+                  for (final mv in context
+                      .watch<AppProvider>()
+                      .debtMovements
+                      .where((mv) =>
+                          mv.date.year == widget.date.year &&
+                          mv.date.month == widget.date.month &&
+                          mv.date.day == widget.date.day))
+                    _DebtMovementTile(movement: mv),
                   const SizedBox(height: 8),
                   Divider(color: AppTheme.border.withValues(alpha: 0.3), height: 1),
                   GestureDetector(
@@ -620,13 +629,7 @@ class _DayDetailSheetState extends State<_DayDetailSheet>
             children: [
               // Handle
               const SizedBox(height: 12),
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                    color: AppTheme.border,
-                    borderRadius: BorderRadius.circular(2)),
-              ),
+              const SheetHandle(),
               const SizedBox(height: 20),
 
               // ── Morph area ──────────────────────────────────────────

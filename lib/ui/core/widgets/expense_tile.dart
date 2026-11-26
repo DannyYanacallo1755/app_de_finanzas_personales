@@ -21,7 +21,10 @@ class ExpenseTile extends StatelessWidget {
 
     return Dismissible(
       key: Key(expense.id),
-      direction: DismissDirection.endToStart,
+      // Sin onDelete (p. ej. mes cerrado) no se puede deslizar para borrar.
+      direction: onDelete == null
+          ? DismissDirection.none
+          : DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
@@ -38,20 +41,28 @@ class ExpenseTile extends StatelessWidget {
           context: context,
           builder: (ctx) => AlertDialog(
             backgroundColor: AppTheme.cardBg,
-            title: const Text('Eliminar gasto',
-                style: TextStyle(color: AppTheme.textPrimary)),
-            content: const Text('¿Seguro que quieres eliminar este gasto?',
-                style: TextStyle(color: AppTheme.textSecondary)),
+            title: const Text(
+              'Eliminar gasto',
+              style: TextStyle(color: AppTheme.textPrimary),
+            ),
+            content: const Text(
+              '¿Seguro que quieres eliminar este gasto?',
+              style: TextStyle(color: AppTheme.textSecondary),
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancelar',
-                    style: TextStyle(color: AppTheme.textSecondary)),
+                child: const Text(
+                  'Cancelar',
+                  style: TextStyle(color: AppTheme.textSecondary),
+                ),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Eliminar',
-                    style: TextStyle(color: AppTheme.danger)),
+                child: const Text(
+                  'Eliminar',
+                  style: TextStyle(color: AppTheme.danger),
+                ),
               ),
             ],
           ),
@@ -85,9 +96,10 @@ class ExpenseTile extends StatelessWidget {
                           ? expense.description
                           : category.name,
                       style: const TextStyle(
-                          color: AppTheme.textPrimary,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14),
+                        color: AppTheme.textPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -99,11 +111,14 @@ class ExpenseTile extends StatelessWidget {
                         if (expense.paymentMethod != null)
                           expense.paymentMethod!.label,
                         if (expense.recurringId != null) 'Esperado',
+                        if (expense.isOnCredit) 'Lo debo',
                       ].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          color: AppTheme.textSecondary, fontSize: 12),
+                        color: AppTheme.textSecondary,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -111,9 +126,10 @@ class ExpenseTile extends StatelessWidget {
               Text(
                 '-${AppTheme.formatCurrency(expense.amount)}',
                 style: const TextStyle(
-                    color: AppTheme.danger,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15),
+                  color: AppTheme.danger,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
               ),
             ],
           ),

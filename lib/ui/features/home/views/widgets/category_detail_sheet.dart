@@ -10,15 +10,9 @@ class _CategoryDetailSheet extends StatelessWidget {
   const _CategoryDetailSheet({required this.category});
 
   static Future<void> show(BuildContext context, Category category) =>
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        backgroundColor: AppTheme.cardBg,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        builder: (_) => _CategoryDetailSheet(category: category),
+      showAppSheet<void>(
+      context: context,
+      builder: (_) => _CategoryDetailSheet(category: category),
       );
 
   @override
@@ -48,14 +42,7 @@ class _CategoryDetailSheet extends StatelessWidget {
         key: const Key('category-detail'),
         children: [
           const SizedBox(height: 12),
-          Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: AppTheme.border,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          const SheetHandle(),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
@@ -182,12 +169,14 @@ class _CategoryDetailSheet extends StatelessWidget {
                     expenses: expenses,
                     color: color,
                     fallbackName: category.name,
-                    onTap: (e) => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => AddExpenseScreen(existing: e),
-                      ),
-                    ),
+                    onTap: provider.isReadOnly
+                        ? null
+                        : (e) => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => AddExpenseScreen(existing: e),
+                            ),
+                          ),
                   ),
               ],
             ),
@@ -469,12 +458,12 @@ class _DayLedger extends StatelessWidget {
   final List<Expense> expenses;
   final Color color;
   final String fallbackName;
-  final void Function(Expense) onTap;
+  final void Function(Expense)? onTap;
   const _DayLedger({
     required this.expenses,
     required this.color,
     required this.fallbackName,
-    required this.onTap,
+    this.onTap,
   });
 
   @override
@@ -538,7 +527,7 @@ class _DayLedger extends StatelessWidget {
                           key: Key('category-expense-${e.id}'),
                           expense: e,
                           fallbackName: fallbackName,
-                          onTap: () => onTap(e),
+                          onTap: onTap == null ? null : () => onTap!(e),
                         ),
                     ],
                   ),
@@ -554,12 +543,12 @@ class _DayLedger extends StatelessWidget {
 class _LedgerLine extends StatelessWidget {
   final Expense expense;
   final String fallbackName;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   const _LedgerLine({
     super.key,
     required this.expense,
     required this.fallbackName,
-    required this.onTap,
+    this.onTap,
   });
 
   @override

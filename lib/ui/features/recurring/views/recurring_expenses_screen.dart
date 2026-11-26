@@ -10,6 +10,7 @@ import 'package:contador/ui/features/recurring/view_models/recurring_expenses_vi
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:contador/ui/core/widgets/app_sheet.dart';
 
 /// Lista y edición de los gastos esperados: mensuales o de una sola vez.
 class RecurringExpensesScreen extends StatelessWidget {
@@ -350,14 +351,8 @@ class _RecurringForm extends StatefulWidget {
     BuildContext context, {
     RecurringDraft? initial,
   }) {
-    return showModalBottomSheet<RecurringDraft>(
+    return showAppSheet<RecurringDraft>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: AppTheme.cardBg,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
       builder: (_) => _RecurringForm(initial: initial),
     );
   }

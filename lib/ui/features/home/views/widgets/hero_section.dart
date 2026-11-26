@@ -2,80 +2,59 @@ part of '../home_screen.dart';
 
 // ─── Hero Section ─────────────────────────────────────────────────────────────
 
+/// Parte superior del Dashboard: el saldo (con desglose, efectivo/banco y
+/// acciones) y debajo el presupuesto del mes.
 class _HeroSection extends StatelessWidget {
   final AppProvider provider;
   const _HeroSection({required this.provider});
 
   @override
   Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _MonthStatusBanner(provider: provider),
+          _BalanceCard(provider: provider),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: _BudgetSection(provider: provider),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Saldo ───────────────────────────────────────────────────────────────────
+
+class _BalanceCard extends StatelessWidget {
+  const _BalanceCard({required this.provider});
+
+  final AppProvider provider;
+
+  @override
+  Widget build(BuildContext context) {
     final carryOver = provider.carryOver;
     final totalIncome = provider.totalIncome;
-    final available = provider.available;
     final spent = provider.totalSpent;
-    final incomeRemaining =
-        provider.balance; // saldo anterior + ingresos − gastado
-    final hasBudget = provider.totalBudget > 0;
+    final balance = provider.balance; // saldo anterior + ingresos − gastado
+    final hasData = provider.available != 0 || spent > 0;
     final additionalCount = provider.additionalIncomes.length;
+    final balanceColor = balance < 0 ? AppTheme.danger : AppTheme.income;
 
-    // Solo hay quincena en curso cuando se ve el mes actual; en meses pasados
-    // se muestra el mes completo.
-    final int? currentFortnight = provider.activeFortnight;
-    final byFortnight = provider.splitByFortnight && currentFortnight != null;
-    final int activeFortnight = currentFortnight ?? 1;
-    final fSpent = byFortnight
-        ? provider.fortnightSpent(activeFortnight)
-        : spent;
-    final fBudget = byFortnight
-        ? provider.fortnightBudget(activeFortnight)
-        : provider.totalBudget;
-    final fRemaining = byFortnight
-        ? provider.fortnightRemaining(activeFortnight)
-        : provider.remaining;
-    final fRatio = byFortnight
-        ? provider.fortnightProgressRatio(activeFortnight)
-        : provider.progressRatio;
-    final fIsOver = fRemaining < 0; // excedió el presupuesto
-
-    // Color del presupuesto (solo afecta la sección de presupuesto, no el número grande)
-    final Color budgetColor = fIsOver
-        ? AppTheme.danger
-        : fBudget > 0 && fRemaining / fBudget < 0.2
-        ? AppTheme.warning
-        : AppTheme.primary;
-
-    final Color barColor = fIsOver
-        ? AppTheme.danger
-        : fRatio > 0.8
-        ? AppTheme.warning
-        : AppTheme.primary;
-
-    // Color del número grande: basado en si el ingreso disponible es positivo o no
-    final bool incomeIsNegative = incomeRemaining < 0;
-    final Color incomeColor = incomeIsNegative
-        ? AppTheme.danger
-        : AppTheme.income;
-
-    String budgetLabel;
-    if (byFortnight) {
-      final fn = activeFortnight == 1 ? '1ª quincena' : '2ª quincena';
-      budgetLabel = fIsOver
-          ? 'PRESUPUESTO EXCEDIDO · $fn'
-          : 'PRESUPUESTO · $fn';
-    } else {
-      budgetLabel = fIsOver ? 'PRESUPUESTO EXCEDIDO' : 'PRESUPUESTO';
-    }
-
+    // Sin caja: el saldo va directo sobre el fondo, como el resto del
+    // Dashboard.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _MonthStatusBanner(provider: provider),
-          // ── Etiqueta superior ──────────────────────────────────────────
           Text(
             'SALDO DISPONIBLE',
             style: TextStyle(
-              color: AppTheme.textSecondary.withValues(alpha: 0.7),
+              color: AppTheme.textSecondary.withValues(alpha: 0.8),
               fontSize: 11,
               fontWeight: FontWeight.w600,
               letterSpacing: 1.5,
@@ -83,7 +62,7 @@ class _HeroSection extends StatelessWidget {
           ),
           const SizedBox(height: 6),
 
-          // ── Número grande = ingreso - gastado (baja al gastar) ────────
+          // ── Saldo: cuenta hasta el nuevo valor al cambiar ─────────────
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -91,40 +70,34 @@ class _HeroSection extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    available != 0 || spent > 0
-                        ? '${incomeIsNegative ? '-' : ''}${AppTheme.formatCurrency(incomeRemaining.abs())}'
-                        : '—',
-                    style: TextStyle(
-                      color: incomeColor,
-                      fontSize: 46,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: -2,
-                    ),
-                  ),
+                  child: hasData
+                      ? AnimatedAmount(
+                          value: balance,
+                          format: _signedCurrency,
+                          style: TextStyle(
+                            color: balanceColor,
+                            fontSize: 44,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: -2,
+                          ),
+                        )
+                      : const Text(
+                          '—',
+                          style: TextStyle(
+                            color: AppTheme.income,
+                            fontSize: 44,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ),
               if (additionalCount > 0) ...[
                 const SizedBox(width: 8),
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.income.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '+$additionalCount extra',
-                      style: TextStyle(
-                        color: AppTheme.income.withValues(alpha: 0.85),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                  padding: const EdgeInsets.only(bottom: 9),
+                  child: _Tag(
+                    text: '+$additionalCount extra',
+                    color: AppTheme.income,
                   ),
                 ),
               ],
@@ -132,34 +105,40 @@ class _HeroSection extends StatelessWidget {
           ),
 
           // ── Desglose: saldo anterior + ingresos − gastado ──────────────
-          if (available != 0 || spent > 0) ...[
-            const SizedBox(height: 4),
+          if (hasData) ...[
+            const SizedBox(height: 8),
             Wrap(
-              spacing: 10,
-              runSpacing: 2,
+              spacing: 6,
+              runSpacing: 6,
               children: [
                 if (carryOver != 0)
-                  _HeroFigure(
-                    label: 'saldo anterior',
+                  _DeltaChip(
                     amount: carryOver,
-                    color: carryOver < 0 ? AppTheme.danger : AppTheme.income,
+                    label: 'anterior',
+                    color: carryOver < 0 ? AppTheme.danger : null,
                   ),
                 if (totalIncome > 0)
-                  _HeroFigure(
-                    label: 'ingresos',
-                    amount: totalIncome,
-                    color: AppTheme.textSecondary,
-                  ),
+                  _DeltaChip(amount: totalIncome, label: 'ingresos'),
                 if (spent > 0)
-                  _HeroFigure(
-                    label: 'gastado',
+                  _DeltaChip(
                     amount: -spent,
+                    label: 'gastado',
                     color: AppTheme.danger,
                   ),
-                if (provider.expectedPendingTotal > 0)
-                  _HeroFigure(
-                    label: 'esperados por pagar',
-                    amount: -provider.expectedPendingTotal,
+                if ((provider.budget?.debtIn ?? 0) > 0)
+                  _DeltaChip(
+                    amount: provider.budget!.debtIn,
+                    label: 'préstamos',
+                  ),
+                if ((provider.budget?.debtOut ?? 0) > 0)
+                  _DeltaChip(
+                    amount: -provider.budget!.debtOut,
+                    label: 'abonos',
+                  ),
+                if (provider.pendingTotal > 0)
+                  _DeltaChip(
+                    amount: -provider.pendingTotal,
+                    label: 'por pagar',
                     color: AppTheme.warning,
                   ),
               ],
@@ -168,22 +147,19 @@ class _HeroSection extends StatelessWidget {
 
           // ── Efectivo / banco ──────────────────────────────────────────
           if (provider.hasMethodBreakdown) ...[
-            const SizedBox(height: 12),
-            InkWell(
+            const SizedBox(height: 14),
+            Pressable(
               key: const Key('hero-wallet'),
-              borderRadius: BorderRadius.circular(20),
+              scaleTo: 0.98,
+              semanticLabel: 'Efectivo y banco',
               onTap: () => WalletSheet.show(context),
               child: Row(
                 children: [
                   for (final method in PaymentMethod.values) ...[
                     Expanded(
-                      child: _InfoPill(
-                        icon: method.icon,
-                        label: '${method.label} · queda',
-                        value: AppTheme.formatCurrency(
-                          provider.remainingByMethod(method),
-                        ),
-                        color: method.color,
+                      child: _MethodTile(
+                        method: method,
+                        remaining: provider.remainingByMethod(method),
                       ),
                     ),
                     if (method != PaymentMethod.values.last)
@@ -194,237 +170,45 @@ class _HeroSection extends StatelessWidget {
             ),
           ],
 
-          // ── Acciones: ingreso y mover dinero ──────────────────────────
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _ActionChip(
-                key: const Key('hero-add-income'),
-                icon: Icons.add_rounded,
-                label: 'Ingreso',
-                color: AppTheme.income,
-                onTap: () => WalletSheet.addIncome(context),
-              ),
-              const SizedBox(width: 8),
-              _ActionChip(
-                key: const Key('hero-move-money'),
-                icon: Icons.swap_horiz_rounded,
-                label: 'Mover dinero',
-                color: AppTheme.textSecondary,
-                onTap: () => WalletSheet.moveMoney(context),
-              ),
-            ],
-          ),
-
-          // ── Sección presupuesto (separada, independiente) ─────────────
-          if (hasBudget) ...[
-            const SizedBox(height: 20),
-            Container(height: 1, color: AppTheme.border),
-            const SizedBox(height: 16),
-
+          // ── Acciones (no en meses cerrados) ───────────────────────────
+          if (!provider.isReadOnly) ...[
+            const SizedBox(height: 18),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        budgetLabel,
-                        style: TextStyle(
-                          color: budgetColor.withValues(alpha: 0.7),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.2,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 3),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (fIsOver)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 4),
-                              child: Icon(
-                                Icons.warning_amber_rounded,
-                                color: AppTheme.danger,
-                                size: 18,
-                              ),
-                            ),
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                '${fIsOver ? '-' : ''}${AppTheme.formatCurrency(fRemaining.abs())}',
-                                style: TextStyle(
-                                  color: budgetColor,
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: -1,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                _RoundAction(
+                  key: const Key('hero-add-income'),
+                  icon: Icons.add_rounded,
+                  label: 'Ingreso',
+                  color: AppTheme.income,
+                  onTap: () => WalletSheet.addIncome(context),
                 ),
-                const SizedBox(width: 10),
-                GestureDetector(
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const BudgetSetupScreen(),
-                    ),
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardBg,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: AppTheme.primary.withValues(alpha: 0.3),
-                        width: 1,
-                      ),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(
-                          Icons.edit_rounded,
-                          color: AppTheme.primary,
-                          size: 13,
-                        ),
-                        SizedBox(width: 5),
-                        Text(
-                          'Configurar',
-                          style: TextStyle(
-                            color: AppTheme.primary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                const _ActionDivider(),
+                _RoundAction(
+                  key: const Key('hero-move-money'),
+                  icon: Icons.swap_horiz_rounded,
+                  label: 'Mover',
+                  color: AppTheme.textPrimary,
+                  onTap: () => WalletSheet.moveMoney(context),
                 ),
-              ],
-            ),
-
-            // ── Barra de progreso del presupuesto ─────────────────────
-            const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: LinearProgressIndicator(
-                value: fRatio.clamp(0.0, 1.0),
-                minHeight: 7,
-                backgroundColor: AppTheme.border,
-                valueColor: AlwaysStoppedAnimation<Color>(barColor),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    '${(fRatio * 100).clamp(0, 999).toStringAsFixed(0)}% gastado · ${AppTheme.formatCurrency(fSpent)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'límite ${AppTheme.formatCurrency(fBudget)}',
-                  style: const TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-
-            // ── Pills ─────────────────────────────────────────────────
-            const SizedBox(height: 14),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _InfoPill(
-                    icon: Icons.remove_circle_outline_rounded,
-                    label: byFortnight
-                        ? 'Gastado ${activeFortnight == 1 ? '(1-15)' : '(16-fin)'}'
-                        : 'Gastado',
-                    value: AppTheme.formatCurrency(fSpent),
+                if (provider.debtsEnabled) ...[
+                  const _ActionDivider(),
+                  _RoundAction(
+                    key: const Key('hero-debt'),
+                    icon: Icons.attach_money_rounded,
+                    label: 'Deber',
                     color: AppTheme.danger,
+                    onTap: () => NewDebtSheet.show(context),
                   ),
-                  const SizedBox(width: 8),
-                  _InfoPill(
-                    icon: Icons.account_balance_wallet_rounded,
-                    label: byFortnight ? 'Presup. quincena' : 'Presupuesto',
-                    value: AppTheme.formatCurrency(fBudget),
-                    color: AppTheme.primary,
-                  ),
-                  if (byFortnight) ...[
-                    const SizedBox(width: 8),
-                    _InfoPill(
-                      icon: Icons.calendar_today_rounded,
-                      label: 'Total gastado mes',
-                      value: AppTheme.formatCurrency(spent),
-                      color: AppTheme.textSecondary,
-                    ),
-                  ],
                 ],
-              ),
+              ],
             ),
-          ] else ...[
-            // Sin presupuesto: sólo botón configurar
-            const SizedBox(height: 16),
-            GestureDetector(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const BudgetSetupScreen()),
-              ),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 9,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.cardBg,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: AppTheme.primary.withValues(alpha: 0.3),
-                    width: 1,
-                  ),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.edit_rounded, color: AppTheme.primary, size: 13),
-                    SizedBox(width: 6),
-                    Text(
-                      'Configurar presupuesto',
-                      style: TextStyle(
-                        color: AppTheme.primary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          ],
+
+          // ── Lo que debes ──────────────────────────────────────────────
+          if (provider.openDebts.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            _OwedLine(provider: provider),
           ],
         ],
       ),
@@ -432,30 +216,108 @@ class _HeroSection extends StatelessWidget {
   }
 }
 
-class _HeroFigure extends StatelessWidget {
-  const _HeroFigure({
-    required this.label,
-    required this.amount,
-    required this.color,
-  });
+/// `$1,234.56` o `-$1,234.56`.
+String _signedCurrency(double amount) =>
+    '${amount < 0 ? '-' : ''}${AppTheme.formatCurrency(amount.abs())}';
 
-  final String label;
+/// Pieza del desglose del saldo, p. ej. `+$1,800.00 ingresos`.
+class _DeltaChip extends StatelessWidget {
+  const _DeltaChip({required this.amount, required this.label, this.color});
+
   final double amount;
-  final Color color;
+  final String label;
+
+  /// Color del texto; sin él, gris secundario.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final sign = amount < 0 ? '-' : '+';
-    return Text(
-      '$sign${AppTheme.formatCurrency(amount.abs())} $label',
-      style: TextStyle(color: color.withValues(alpha: 0.75), fontSize: 12),
+    final sign = amount < 0 ? '−' : '+';
+    final c = color ?? AppTheme.textSecondary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        '$sign${AppTheme.formatCurrency(amount.abs())} $label',
+        style: TextStyle(
+          color: c.withValues(alpha: 0.9),
+          fontSize: 11,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
     );
   }
 }
 
-/// Acción rápida del inicio con forma de píldora.
-class _ActionChip extends StatelessWidget {
-  const _ActionChip({
+/// Lo que queda en efectivo o en banco, dentro de la tarjeta de saldo.
+class _MethodTile extends StatelessWidget {
+  const _MethodTile({required this.method, required this.remaining});
+
+  final PaymentMethod method;
+  final double remaining;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = remaining < 0 ? AppTheme.danger : method.color;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: method.color,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  '${method.label} · queda',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: AnimatedAmount(
+              value: remaining,
+              format: _signedCurrency,
+              style: TextStyle(
+                color: color,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Acción rápida redonda, estilo Wallet de iOS: círculo de 52 px y etiqueta.
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({
     super.key,
     required this.icon,
     required this.label,
@@ -470,26 +332,365 @@ class _ActionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppTheme.cardBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: color.withValues(alpha: 0.3)),
+    return Pressable(
+      scaleTo: 0.9,
+      semanticLabel: label,
+      onTap: onTap,
+      child: SizedBox(
+        width: 84,
+        child: Column(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: color.withValues(
+                  alpha: color == AppTheme.textPrimary ? 0.08 : 0.15,
+                ),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 24),
+            ),
+            const SizedBox(height: 7),
+            Text(
+              label,
+              style: const TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    );
+  }
+}
+
+/// "Debes $1,240 · 2 deudas ›": abre la pantalla de deudas. Se pone roja si
+/// alguna está vencida.
+class _OwedLine extends StatelessWidget {
+  const _OwedLine({required this.provider});
+
+  final AppProvider provider;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = provider.openDebts.length;
+    final overdue = provider.hasOverdueDebt;
+    final color = overdue ? AppTheme.danger : AppTheme.textSecondary;
+    return Pressable(
+      key: const Key('hero-owed'),
+      scaleTo: 0.98,
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const DebtsScreen()),
+      ),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        alignment: Alignment.center,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              overdue ? Icons.warning_amber_rounded : Icons.handshake_rounded,
+              color: color,
+              size: 15,
+            ),
+            const SizedBox(width: 6),
+            Text('Debes ', style: TextStyle(color: color, fontSize: 13)),
+            AnimatedAmount(
+              value: provider.totalOwed,
+              format: AppTheme.formatCurrency,
+              style: TextStyle(
+                color: overdue ? AppTheme.danger : AppTheme.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              ' · $count ${count == 1 ? 'deuda' : 'deudas'}'
+              '${overdue ? ' · vencida' : ''}',
+              style: TextStyle(color: color, fontSize: 13),
+            ),
+            Icon(Icons.chevron_right_rounded, color: color, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Raya vertical fina entre las acciones redondas.
+class _ActionDivider extends StatelessWidget {
+  const _ActionDivider();
+
+  @override
+  Widget build(BuildContext context) =>
+      Container(width: 1, height: 46, color: AppTheme.border);
+}
+
+/// Etiqueta pequeña con fondo tenue, p. ej. "+2 extra".
+class _Tag extends StatelessWidget {
+  const _Tag({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: color.withValues(alpha: 0.85),
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Presupuesto ──────────────────────────────────────────────────────────────
+
+class _BudgetSection extends StatelessWidget {
+  const _BudgetSection({required this.provider});
+
+  final AppProvider provider;
+
+  void _openSetup(BuildContext context) => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => const BudgetSetupScreen()),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final readOnly = provider.isReadOnly;
+    if (provider.totalBudget <= 0) {
+      // Sin presupuesto: solo el botón para configurarlo.
+      if (readOnly) return const SizedBox(height: 8);
+      return Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: _ConfigureButton(
+            label: 'Configurar presupuesto',
+            onTap: () => _openSetup(context),
+          ),
+        ),
+      );
+    }
+
+    // Solo hay quincena en curso cuando se ve el mes actual; en meses pasados
+    // se muestra el mes completo.
+    final int? currentFortnight = provider.activeFortnight;
+    final byFortnight = provider.splitByFortnight && currentFortnight != null;
+    final int fortnight = currentFortnight ?? 1;
+    final spent = provider.totalSpent;
+    final fSpent = byFortnight ? provider.fortnightSpent(fortnight) : spent;
+    final fBudget = byFortnight
+        ? provider.fortnightBudget(fortnight)
+        : provider.totalBudget;
+    final fRemaining = byFortnight
+        ? provider.fortnightRemaining(fortnight)
+        : provider.remaining;
+    final fRatio = byFortnight
+        ? provider.fortnightProgressRatio(fortnight)
+        : provider.progressRatio;
+    final isOver = fRemaining < 0;
+
+    final Color budgetColor = isOver
+        ? AppTheme.danger
+        : fBudget > 0 && fRemaining / fBudget < 0.2
+        ? AppTheme.warning
+        : AppTheme.primary;
+    final Color barColor = isOver
+        ? AppTheme.danger
+        : fRatio > 0.8
+        ? AppTheme.warning
+        : AppTheme.primary;
+
+    final fn = fortnight == 1 ? '1ª quincena' : '2ª quincena';
+    final label = [
+      isOver ? 'PRESUPUESTO EXCEDIDO' : 'PRESUPUESTO · QUEDA',
+      if (byFortnight) fn,
+    ].join(' · ');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Aire de sobra entre el saldo y el presupuesto: los separa sin línea.
+        const SizedBox(height: 36),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: budgetColor.withValues(alpha: 0.7),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      if (isOver)
+                        const Padding(
+                          padding: EdgeInsets.only(right: 4),
+                          child: Icon(
+                            Icons.warning_amber_rounded,
+                            color: AppTheme.danger,
+                            size: 18,
+                          ),
+                        ),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: AnimatedAmount(
+                            value: fRemaining,
+                            format: _signedCurrency,
+                            style: TextStyle(
+                              color: budgetColor,
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: -1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (!readOnly) ...[
+              const SizedBox(width: 10),
+              _RoundIconButton(
+                key: const Key('budget-configure'),
+                icon: Icons.edit_rounded,
+                label: 'Configurar presupuesto',
+                color: AppTheme.primaryGlow,
+                onTap: () => _openSetup(context),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 16),
+        AnimatedProgressBar(
+          value: fRatio,
+          color: barColor,
+          background: AppTheme.border,
+          height: 8,
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${(fRatio * 100).clamp(0, 999).toStringAsFixed(0)}% gastado · ${AppTheme.formatCurrency(fSpent)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 11,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'límite ${AppTheme.formatCurrency(fBudget)}',
+              style: const TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Botón redondo solo con ícono (44 px), del mismo estilo que las acciones
+/// del saldo. [label] es lo que lee VoiceOver.
+class _RoundIconButton extends StatelessWidget {
+  const _RoundIconButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      scaleTo: 0.9,
+      semanticLabel: label,
+      onTap: onTap,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: AppTheme.primary.withValues(alpha: 0.15),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, color: color, size: 18),
+      ),
+    );
+  }
+}
+
+/// Botón "Configurar" del presupuesto: píldora con borde violeta y un área
+/// de toque de al menos 44 px de alto.
+class _ConfigureButton extends StatelessWidget {
+  const _ConfigureButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        alignment: Alignment.center,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppTheme.cardBg,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppTheme.primary.withValues(alpha: 0.3)),
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: color, size: 14),
-              const SizedBox(width: 5),
+              const Icon(Icons.edit_rounded, color: AppTheme.primary, size: 13),
+              const SizedBox(width: 6),
               Text(
                 label,
-                style: TextStyle(
-                  color: color,
+                style: const TextStyle(
+                  color: AppTheme.primary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -497,67 +698,6 @@ class _ActionChip extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _InfoPill extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color color;
-
-  const _InfoPill({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 13),
-          const SizedBox(width: 6),
-          // Flexible: en pantallas estrechas las píldoras comparten el ancho.
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: color.withValues(alpha: 0.65),
-                    fontSize: 9,
-                  ),
-                ),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

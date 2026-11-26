@@ -3,6 +3,7 @@ import 'package:contador/domain/models/payment_method.dart';
 import 'package:contador/ui/core/theme/app_theme.dart';
 import 'package:contador/ui/features/money/views/method_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:contador/ui/core/widgets/app_sheet.dart';
 
 /// Registra un ingreso aparte del base (una quincena, un bono…) indicando
 /// dónde entró. Devuelve el ingreso o `null` si se canceló.
@@ -17,15 +18,9 @@ class AddIncomeSheet extends StatefulWidget {
   static Future<AdditionalIncome?> show(
     BuildContext context, {
     required DateTime date,
-  }) => showModalBottomSheet<AdditionalIncome>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: AppTheme.cardBg,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
-    builder: (_) => AddIncomeSheet(date: date),
+  }) => showAppSheet<AdditionalIncome>(
+      context: context,
+      builder: (_) => AddIncomeSheet(date: date),
   );
 
   @override
@@ -178,14 +173,7 @@ class _Handle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Container(
-        width: 36,
-        height: 4,
-        decoration: BoxDecoration(
-          color: AppTheme.border,
-          borderRadius: BorderRadius.circular(2),
-        ),
-      ),
+      child: const SheetHandle(),
     );
   }
 }

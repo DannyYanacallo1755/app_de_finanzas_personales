@@ -8,6 +8,8 @@ import 'package:contador/ui/features/money/views/add_income_sheet.dart';
 import 'package:contador/ui/features/money/views/move_money_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:contador/ui/core/widgets/app_sheet.dart';
+import 'package:contador/ui/core/widgets/section_label.dart';
 
 /// Efectivo y banco lado a lado: qué entró, qué se gastó y qué queda en cada
 /// uno, con los ingresos extra y movimientos del mes y las acciones para
@@ -15,15 +17,9 @@ import 'package:provider/provider.dart';
 class WalletSheet extends StatelessWidget {
   const WalletSheet({super.key});
 
-  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: AppTheme.cardBg,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
-    builder: (_) => const WalletSheet(),
+  static Future<void> show(BuildContext context) => showAppSheet<void>(
+      context: context,
+      builder: (_) => const WalletSheet(),
   );
 
   /// Abre la hoja de nuevo ingreso y lo guarda en el mes visible.
@@ -76,20 +72,14 @@ class WalletSheet extends StatelessWidget {
     final provider = context.watch<AppProvider>();
     final incomes = provider.additionalIncomes;
     final transfers = provider.transfers;
+    final readOnly = provider.isReadOnly;
 
     return FractionallySizedBox(
       heightFactor: 0.9,
       child: Column(
         children: [
           const SizedBox(height: 12),
-          Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: AppTheme.border,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          const SheetHandle(),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
@@ -124,7 +114,7 @@ class WalletSheet extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 24),
-                const _SectionLabel('INGRESOS EXTRA'),
+                const SectionLabel('INGRESOS EXTRA'),
                 const SizedBox(height: 8),
                 if (incomes.isEmpty)
                   const _EmptyLine('Ninguno este mes.')
@@ -133,20 +123,22 @@ class WalletSheet extends StatelessWidget {
                     _IncomeRow(
                       key: Key('wallet-income-${income.id}'),
                       income: income,
-                      onDelete: () => _confirmDelete(
-                        context,
-                        title: '¿Quitar ${income.label}?',
-                        body:
-                            'Se restan ${AppTheme.formatCurrency(income.amount)} '
-                            'del saldo del mes.',
-                        action: () => provider.removeAdditionalIncome(
-                          provider.monthKey,
-                          income.id,
-                        ),
-                      ),
+                      onDelete: readOnly
+                          ? null
+                          : () => _confirmDelete(
+                              context,
+                              title: '¿Quitar ${income.label}?',
+                              body:
+                                  'Se restan ${AppTheme.formatCurrency(income.amount)} '
+                                  'del saldo del mes.',
+                              action: () => provider.removeAdditionalIncome(
+                                provider.monthKey,
+                                income.id,
+                              ),
+                            ),
                     ),
                 const SizedBox(height: 20),
-                const _SectionLabel('MOVIMIENTOS'),
+                const SectionLabel('MOVIMIENTOS'),
                 const SizedBox(height: 8),
                 if (transfers.isEmpty)
                   const _EmptyLine('Ningún retiro ni depósito este mes.')
@@ -155,24 +147,29 @@ class WalletSheet extends StatelessWidget {
                     _TransferRow(
                       key: Key('wallet-transfer-${transfer.id}'),
                       transfer: transfer,
-                      onDelete: () => _confirmDelete(
-                        context,
-                        title: '¿Quitar este ${transfer.label.toLowerCase()}?',
-                        body:
-                            'El dinero vuelve a ${transfer.from.label.toLowerCase()}.',
-                        action: () => provider.removeTransfer(
-                          provider.monthKey,
-                          transfer.id,
-                        ),
-                      ),
+                      onDelete: readOnly
+                          ? null
+                          : () => _confirmDelete(
+                              context,
+                              title:
+                                  '¿Quitar este ${transfer.label.toLowerCase()}?',
+                              body:
+                                  'El dinero vuelve a ${transfer.from.label.toLowerCase()}.',
+                              action: () => provider.removeTransfer(
+                                provider.monthKey,
+                                transfer.id,
+                              ),
+                            ),
                     ),
               ],
             ),
           ),
-          _Actions(
-            onIncome: () => addIncome(context),
-            onMove: () => moveMoney(context),
-          ),
+          // Mes cerrado: solo se ve el desglose, sin agregar ni quitar.
+          if (!readOnly)
+            _Actions(
+              onIncome: () => addIncome(context),
+              onMove: () => moveMoney(context),
+            ),
         ],
       ),
     );
@@ -326,10 +323,10 @@ class _MiniRow extends StatelessWidget {
 }
 
 class _IncomeRow extends StatelessWidget {
-  const _IncomeRow({super.key, required this.income, required this.onDelete});
+  const _IncomeRow({super.key, required this.income, this.onDelete});
 
   final AdditionalIncome income;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -351,14 +348,10 @@ class _IncomeRow extends StatelessWidget {
 }
 
 class _TransferRow extends StatelessWidget {
-  const _TransferRow({
-    super.key,
-    required this.transfer,
-    required this.onDelete,
-  });
+  const _TransferRow({super.key, required this.transfer, this.onDelete});
 
   final MoneyTransfer transfer;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -385,7 +378,7 @@ class _LedgerRow extends StatelessWidget {
     required this.subtitle,
     required this.amount,
     required this.amountColor,
-    required this.onDelete,
+    this.onDelete,
   });
 
   final IconData icon;
@@ -394,7 +387,7 @@ class _LedgerRow extends StatelessWidget {
   final String subtitle;
   final String amount;
   final Color amountColor;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -442,15 +435,18 @@ class _LedgerRow extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
-          IconButton(
-            tooltip: 'Quitar',
-            onPressed: onDelete,
-            icon: const Icon(
-              Icons.close_rounded,
-              color: AppTheme.textSecondary,
-              size: 18,
-            ),
-          ),
+          if (onDelete != null)
+            IconButton(
+              tooltip: 'Quitar',
+              onPressed: onDelete,
+              icon: const Icon(
+                Icons.close_rounded,
+                color: AppTheme.textSecondary,
+                size: 18,
+              ),
+            )
+          else
+            const SizedBox(width: 12),
         ],
       ),
     );
@@ -490,25 +486,6 @@ class _Actions extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        color: AppTheme.textSecondary,
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 1.4,
       ),
     );
   }

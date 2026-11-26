@@ -9,9 +9,11 @@ import 'package:flutter/foundation.dart';
 /// posteriores ya la incluyen; el `Future` solo termina cuando responde el
 /// servidor, así que esperarlo bloquearía la app sin conexión.
 Future<void> dispatchWrite(Future<void> write) {
-  unawaited(write.catchError((Object e, StackTrace s) {
-    debugPrint('Firestore write failed: $e');
-  }));
+  unawaited(
+    write.catchError((Object e, StackTrace s) {
+      debugPrint('Firestore write failed: $e');
+    }),
+  );
   return Future<void>.value();
 }
 
@@ -38,4 +40,10 @@ class FirestoreService {
 
   CollectionReference<Map<String, dynamic>> get recurring =>
       _user.collection('recurring');
+
+  CollectionReference<Map<String, dynamic>> get debts =>
+      _user.collection('debts');
+
+  CollectionReference<Map<String, dynamic>> get contacts =>
+      _user.collection('contacts');
 }

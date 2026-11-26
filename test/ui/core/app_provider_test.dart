@@ -140,7 +140,8 @@ void main() {
     expect(app.carryOver, 0);
   });
 
-  test('editing an expense of a closed month updates the carry over', () async {
+  test('after closing, editing that month is rejected and the carry over '
+      'stays', () async {
     budgets.budgets['2026-08'] = MonthlyBudget(
       monthKey: '2026-08',
       income: 1000,
@@ -151,30 +152,21 @@ void main() {
     await app.closeMonth('2026-08', copyConfig: true);
 
     final august = expenses.all.single;
-    await app.updateExpense(august, august.copyWith(amount: 700));
-
-    expect(app.carryOver, 300);
-  });
-
-  test(
-    'adding an extra income to a closed month raises the carry over',
-    () async {
-      budgets.budgets['2026-08'] = MonthlyBudget(
-        monthKey: '2026-08',
-        income: 1000,
-        totalBudget: 0,
-      );
-      await start();
-      await app.closeMonth('2026-08', copyConfig: false);
-
-      await app.addAdditionalIncome(
+    await expectLater(
+      app.updateExpense(august, august.copyWith(amount: 700)),
+      throwsA(isA<MonthClosedException>()),
+    );
+    await expectLater(
+      app.addAdditionalIncome(
         '2026-08',
         AdditionalIncome(label: 'Reembolso', amount: 25),
-      );
+      ),
+      throwsA(isA<MonthClosedException>()),
+    );
 
-      expect(app.carryOver, 1025);
-    },
-  );
+    expect(expenses.all.single.amount, 600);
+    expect(app.carryOver, 400);
+  });
 
   test('saving the budget config keeps the carry over', () async {
     budgets.budgets['2026-09'] = MonthlyBudget(
@@ -305,4 +297,107 @@ void main() {
       expect(app.remainingByMethod(PaymentMethod.bank), -20);
     },
   );
+  group('closed months are read-only', () {
+    void closeAugust() {
+      budgets.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08',
+        income: 1000,
+        totalBudget: 0,
+        closed: true,
+        closingBalance: 1000,
+      );
+    }
+
+    test(
+      'addExpense into a closed month throws MonthClosedException',
+      () async {
+        closeAugust();
+        await start();
+
+        await expectLater(
+          app.addExpense(_expense(50, DateTime(2026, 8, 20))),
+          throwsA(isA<MonthClosedException>()),
+        );
+        expect(expenses.all, isEmpty);
+      },
+    );
+
+    test(
+      'updateExpense moving an expense into a closed month throws',
+      () async {
+        closeAugust();
+        await start();
+        await app.addExpense(_expense(50, DateTime(2026, 9, 2)));
+        final stored = expenses.all.single;
+
+        await expectLater(
+          app.updateExpense(
+            stored,
+            Expense(
+              id: stored.id,
+              amount: 50,
+              categoryId: 'food',
+              description: '',
+              date: DateTime(2026, 8, 20),
+            ),
+          ),
+          throwsA(isA<MonthClosedException>()),
+        );
+        expect(expenses.all.single.date, DateTime(2026, 9, 2));
+      },
+    );
+
+    test('deleteExpense of a closed month throws', () async {
+      await expenses.add(_expense(50, DateTime(2026, 8, 20)));
+      closeAugust();
+      await start();
+
+      await expectLater(
+        app.deleteExpense(expenses.all.single),
+        throwsA(isA<MonthClosedException>()),
+      );
+      expect(expenses.all, hasLength(1));
+    });
+
+    test('saveBudgetConfig on a closed month throws', () async {
+      closeAugust();
+      await start();
+
+      await expectLater(
+        app.saveBudgetConfig(
+          MonthlyBudget(monthKey: '2026-08', income: 5, totalBudget: 0),
+        ),
+        throwsA(isA<MonthClosedException>()),
+      );
+      expect(budgets.budgets['2026-08']!.income, 1000);
+    });
+
+    test('a past month that is still open stays editable', () async {
+      budgets.budgets['2026-08'] = MonthlyBudget(
+        monthKey: '2026-08',
+        income: 1000,
+        totalBudget: 0,
+      );
+      await start();
+
+      await app.addExpense(_expense(50, DateTime(2026, 8, 20)));
+      expect(expenses.all, hasLength(1));
+    });
+
+    test('a month without budget is editable', () async {
+      await start();
+      await app.addExpense(_expense(50, DateTime(2026, 7, 20)));
+      expect(expenses.all, hasLength(1));
+    });
+
+    test('isReadOnly is true only while viewing a closed month', () async {
+      closeAugust();
+      await start();
+      expect(app.isReadOnly, isFalse);
+
+      await app.changeMonth(DateTime(2026, 8));
+      await pumpEventQueue();
+      expect(app.isReadOnly, isTrue);
+    });
+  });
 }

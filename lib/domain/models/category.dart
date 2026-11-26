@@ -23,6 +23,7 @@ class Category {
     Category(id: 'education', name: 'Educación', icon: Icons.school_rounded, color: Color(0xFFFFD93D)),
     Category(id: 'services', name: 'Servicios', icon: Icons.receipt_long_rounded, color: Color(0xFF6C5CE7)),
     Category(id: 'shopping', name: 'Compras', icon: Icons.shopping_cart_rounded, color: Color(0xFFFD79A8)),
+    Category(id: 'interest', name: 'Intereses', icon: Icons.percent_rounded, color: Color(0xFFE17055)),
     Category(id: 'other', name: 'Otros', icon: Icons.more_horiz_rounded, color: Color(0xFFB2BEC3)),
   ];
 
